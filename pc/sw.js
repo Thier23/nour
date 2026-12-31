@@ -1,5 +1,5 @@
 // Version ordinateur : l'application et les voix arrivent en paquets, ouverts ici puis gardes pour marcher sans internet.
-const V = 'pc-3ced7abfcd', VOIX = 'voix-54f7084ef7', BASE = new URL('./', location.href).href;
+const V = 'pc-b6f1f9e92b', VOIX = 'voix-54f7084ef7', BASE = new URL('./', location.href).href;
 const TYPES = { js: 'text/javascript', css: 'text/css', html: 'text/html; charset=utf-8', json: 'application/json', txt: 'text/plain; charset=utf-8', svg: 'image/svg+xml', webp: 'image/webp', png: 'image/png', woff2: 'font/woff2', webmanifest: 'application/manifest+json', ogg: 'audio/ogg' };
 const type = f => TYPES[f.split('.').pop()] || 'application/octet-stream';
 const sha = async b => [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].map(x => x.toString(16).padStart(2, '0')).join('');
@@ -8,7 +8,7 @@ let IDX = null;
 const index = async () => IDX || (IDX = await (await (await caches.open(V)).match(BASE + '~index')).json());
 
 self.addEventListener('install', e => e.waitUntil((async () => {
-  const j = await prend('index.json', '3ced7abfcdea337a79dba8cf248a1910ffdaf0b3732484d461d3f454c445bc1e'), x = JSON.parse(new TextDecoder().decode(j)), b = await prend('app.pack', x.sha), c = await caches.open(V);
+  const j = await prend('index.json', 'b6f1f9e92bbe221e8122686fd85d16cfdf1199a7a1afd1d732ddc2e439e51073'), x = JSON.parse(new TextDecoder().decode(j)), b = await prend('app.pack', x.sha), c = await caches.open(V);
   for (const [f, [o, n]] of Object.entries(x.app)) await c.put(BASE + f, new Response(b.slice(o, o + n), { headers: { 'Content-Type': type(f), 'Content-Length': n } }));
   await c.put(BASE + '~index', new Response(j, { headers: { 'Content-Type': 'application/json' } }));
   await self.skipWaiting();
