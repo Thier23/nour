@@ -19,6 +19,33 @@ Object.assign(A, {
   abs: () => { P.ab = (P.ab || 0) + 1; P.go = 0; rend(true); }, abr: () => { P.ab = Math.max(0, (P.ab || 0) - 1); P.go = 0; rend(true); }, abre: () => { P.ab = 0; P.go = 0; rend(true); }
 });
 'use strict';
+// « Le Coran en un an » : un passage par semaine, de la fin de Ramadan au Ramadan suivant. Charge apres etude.js et calendrier.js.
+Object.assign(ONG, { annee: 'accueil' });
+const N_SEM = 46; // de chawwal a la fin de cha'bane ; les derniers jours servent a rattraper
+const n_debut = d => { let x = debutMois(d); while (hijri(x, S.reg.hdec).m !== 10) x = debutMois(jourPlus(x, -2)); return x; };
+const n_ou = () => { const auj = new Date(), h = hijri(auj, S.reg.hdec), d0 = n_debut(auj), j = Math.round((new Date(auj.getFullYear(), auj.getMonth(), auj.getDate()) - d0) / 864e5), k = Math.floor(j / 7) + 1; return { an: hijri(d0, S.reg.hdec).a, d0, sem: Math.min(N_SEM, k), jour: j % 7, fin: k > N_SEM, ram: h.m === 9 }; };
+const n_pages = k => [Math.floor(604 * (k - 1) / N_SEM) + 1, Math.floor(604 * k / N_SEM)];
+const n_bornes = k => { const [p, q] = n_pages(k), a = E_PAGES[p - 1]; let b = [114, 6]; if (q < 604) { const [s, v] = E_PAGES[q]; b = v > 1 ? [s, v - 1] : [s - 1, BASE.sourates[s - 2][3]]; } return { p, q, a, b }; };
+const n_faits = an => ((S.annee = S.annee || {})[an] = S.annee[an] || []);
+const n_dates = (d0, k) => { const f = d => d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }); return `du ${f(jourPlus(d0, 7 * (k - 1)))} au ${f(jourPlus(d0, 7 * k - 1))}`; };
+const N_MED = ["Quel verset m'a touché cette semaine, et pourquoi ?", "Qu'est-ce que ce passage m'apprend sur Allah ?", 'Quelle action puis-je changer dès aujourd\'hui ?', 'Quelle invocation puis-je tirer de ce passage ?', 'Quel exemple d\'un prophète ou d\'un croyant puis-je suivre ?', 'De quoi ce passage me met-il en garde ?'];
+V.annee = x => {
+  const o = n_ou(), F = n_faits(o.an), k = Math.max(1, Math.min(N_SEM, +x || o.sem)), b = n_bornes(k), n = b.q - b.p + 1, fait = F.includes(k), auj = k === o.sem && !o.fin && !o.ram;
+  const pj = auj ? [b.p + Math.floor(n * o.jour / 7), Math.max(b.p + Math.floor(n * o.jour / 7), b.p + Math.floor(n * (o.jour + 1) / 7) - 1)] : null, sens = []; for (let s = b.a[0]; s <= b.b[0]; s++) if (SENS[s]) sens.push(s);
+  const ret = []; for (let i = 1; i < o.sem; i++) if (!F.includes(i)) ret.push(i);
+  let mois = '', m0 = 0; for (let i = 1; i <= N_SEM; i++) { const m = hijri(jourPlus(o.d0, 7 * (i - 1)), S.reg.hdec).m; if (m !== m0) { mois += `${m0 ? '</div>' : ''}<h3>${MOIS[m - 1][0]}</h3><div class="sems">`; m0 = m; } mois += `<a href="#/annee/${i}" class="${F.includes(i) ? 'ok' : ''} ${i === o.sem ? 'la' : ''}" ${i === k ? 'aria-current="true"' : ''} aria-label="Semaine ${i}${F.includes(i) ? ', faite' : ''}">${i}</a>`; } mois += '</div>';
+  return haut('Le Coran en un an', '#/mois') + `<p>Un passage par semaine, d'un Ramadan à l'autre. Environ deux pages par jour, pour lire et comprendre tout le Coran.</p>
+  ${o.ram ? '<p class="note">C\'est Ramadan : lis le Coran en entier ce mois-ci, puis reprends ce programme après la fête.</p>' : o.fin ? '<p class="note">Le programme est terminé pour cette année. Rattrape les semaines qui te manquent avant Ramadan.</p>' : ''}
+  <section class="feuille sem"><p class="gris petit">${k === o.sem ? 'Cette semaine' : 'Semaine'}, ${n_dates(o.d0, k)}</p><div class="semt"><b>${k}</b><span>${nomV(...b.a)}<small>jusqu'à ${nomV(...b.b)}</small><small>Pages ${b.p} à ${b.q}</small></span></div>${pj ? `<p>Aujourd'hui : ${pj[0] === pj[1] ? `page ${pj[0]}` : `pages ${pj[0]} et ${pj[1]}`.replace(' et ', pj[1] - pj[0] > 1 ? ' à ' : ' et ')}.</p>` : ''}
+  <button class="btn rouge large" data-a="aya:${(pj ? E_PAGES[pj[0] - 1] : b.a).join('-')}">${pj ? "Lire ma part d'aujourd'hui" : 'Lire ce passage'}</button><button class="btn clair large" style="margin-top:10px" data-a="semfaite:${k}" aria-pressed="${fait}">${fait ? 'Semaine faite. Annuler' : "J'ai terminé cette semaine"}</button></section>
+  <h2>Pour méditer</h2><p>${N_MED[(k - 1) % N_MED.length]} Écris ta réponse dans une note, sur le verset choisi.</p>${sens.length ? `<div class="liste">${sens.map(s => `<details class="ligne sensn"><summary>${BASE.sourates[s - 1][1]}<small>${BASE.sourates[s - 1][2]}</small></summary><p>${esc(SENS[s])}</p></details>`).join('')}</div>` : ''}
+  <h2>Mes progrès</h2><p>${F.length ? `${F.length} semaine${F.length > 1 ? 's' : ''} sur ${N_SEM}.` : 'Tu peux commencer cette semaine, à n\'importe quel moment de l\'année.'}${F.length && ret.length ? ` Il t'en reste ${ret.length} à rattraper, sans te presser.` : ''}</p><div class="jauge"><i style="width:${100 * F.length / N_SEM}%"></i></div>${mois}`;
+};
+A.semfaite = k => { k = +k; const o = n_ou(), F = n_faits(o.an), i = F.indexOf(k); if (i < 0) { F.push(k); vibre('fin'); dire('Qu\'Allah accepte ta lecture.'); } else F.splice(i, 1); garde(); rend(true); };
+const n_carte = () => { const o = n_ou(), b = n_bornes(o.sem), f = n_faits(o.an).includes(o.sem); return `<a class="feuille semc" href="#/annee"><span class="semn"><small>Semaine</small><b>${o.sem}</b></span><span class="t"><strong>Le Coran en un an</strong><small>${nomV(...b.a)} jusqu'à ${nomV(...b.b)}</small>${f ? '<small class="okf">Faite</small>' : ''}</span>${ic('va')}</a>`; };
+const n_mois = V.mois; V.mois = c => n_mois(c).replace('<h2>Les grandes dates</h2>', m => '<h2>Ma lecture de la semaine</h2>' + n_carte() + m);
+const n_lire = V.lire, n_lireA = V.lire.apres; V.lire = x => n_lire(x).replace(/(<a href="#\/khatma">[\s\S]*?<\/a>)/, `$1<a href="#/annee">${ic('cal')}En un an</a>`); if (n_lireA) V.lire.apres = n_lireA;
+'use strict';
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const natif = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
 // Ordinateur : souris, pas de boussole ni de vibration
@@ -977,7 +1004,7 @@ window.BOITE = (mode, geste) => new Promise((ok, ko) => {
   o.onsuccess = () => { const b = o.result, t = b.transaction('p', mode, { durability: 'strict' }), r = geste(t.objectStore('p')); t.oncomplete = () => { b.close(); ok(r.result); }; t.onabort = t.onerror = () => { b.close(); ko(t.error); }; };
 });
 (async () => {
-  const SCRIPTS = ['ouverture.js', 'contenu.js', 'temps.js', 'chapelet.js', 'app.js', 'pays.js', 'plus.js', 'calendrier.js', 'prier.js', 'qibla.js', 'soutien.js', 'reconfort.js', 'ablutions.js', 'lien.js', 'apropos.js', 'hajj.js', 'lecteur.js', 'menu.js', 'etude.js', 'questions.js'];
+  const SCRIPTS = ['ouverture.js', 'contenu.js', 'temps.js', 'chapelet.js', 'app.js', 'pays.js', 'plus.js', 'calendrier.js', 'prier.js', 'qibla.js', 'soutien.js', 'reconfort.js', 'ablutions.js', 'lien.js', 'apropos.js', 'hajj.js', 'lecteur.js', 'menu.js', 'etude.js', 'annee.js', 'questions.js'];
   const ote = async () => { try { await BOITE('readwrite', s => s.delete('p')); } catch { } }, essais = () => { const [c, n] = (localStorage.getItem('nour_essais') || '').split(':'); return p && +c === p.code ? +n : 0; }, note = n => localStorage.setItem('nour_essais', p.code + ':' + n);
   let p = null; try { p = await BOITE('readonly', s => s.get('p')); p = p ? JSON.parse(p) : null; } catch { p = null; }
   if (!window.Capacitor) p = null; // version PC : mise a jour par sw.js, pas par paquet
@@ -1337,7 +1364,7 @@ V.favoris = async () => {
 };
 'use strict';
 // Lien avec la base (Supabase). Rien ne part sans accord, et la pratique religieuse n'est jamais envoyee.
-const VER = { code: 11, nom: '1.10' };
+const VER = { code: 12, nom: '1.11' };
 const LIEN = { url: 'https://ksakeepbsbyrfpwzhbql.supabase.co', cle: 'sb_publishable_hWrJsg_gqXsRhWnEFGnFjQ_JsW3SXE7' };
 async function appel(chemin, { corps, jeton } = {}) {
   const stop = new AbortController(), t = setTimeout(() => stop.abort(), 15000);
@@ -1520,7 +1547,7 @@ setTimeout(() => { if (S.majFaite) { if (S.majFaite === VER.nom) dire(`Noûr ${V
 Object.assign(ONG, { menu: 'accueil' });
 Object.assign(IC, { menu: '<path d="M4 7h16M4 12h16M4 17h10"/>', cal: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>' });
 const BRANCHES = () => [
-  ['Le Coran', 'lire', [['lecon', "Apprendre à lire, depuis l'alphabet"], ['lire/coran', 'Lire et écouter les 114 sourates'], ['juz', 'Par juz, hizb ou page'], ['cherche', 'Chercher un mot'], ['khatma', 'Lire tout le Coran, à ton rythme'], ['revision', 'Apprendre par cœur'], ['favoris', 'Mes versets favoris'], ['notes', 'Mes notes'], ['recitateurs', 'Choisir le récitateur'], ['savoir/coran-adab', 'Les bons usages de la lecture']]],
+  ['Le Coran', 'lire', [['lecon', "Apprendre à lire, depuis l'alphabet"], ['lire/coran', 'Lire et écouter les 114 sourates'], ['juz', 'Par juz, hizb ou page'], ['cherche', 'Chercher un mot'], ['annee', 'Le Coran en un an, semaine par semaine'], ['khatma', 'Lire tout le Coran, à ton rythme'], ['revision', 'Apprendre par cœur'], ['favoris', 'Mes versets favoris'], ['notes', 'Mes notes'], ['recitateurs', 'Choisir le récitateur'], ['savoir/coran-adab', 'Les bons usages de la lecture']]],
   ['La prière', 'tapis', [['savoir/salat-pas', 'La prière pas à pas'], ['ablutions', 'Les ablutions en images'], ['savoir/apres-priere', 'Après la prière'], ['rattrape', 'Rattraper une prière'], ['savoir/tahajjoud', 'Les prières de nuit'], ['savoir/janaza-priere', 'La prière mortuaire'], ['qibla', 'La qibla']]],
   ['Zikr et invocations', 'zikr', [['zikr', 'Chapelet électronique'], ['seance/matin', 'Zikr du matin'], ['seance/soir', 'Zikr du soir'], ['seance/coucher', 'Avant de dormir'], ['savoir/doua', 'Bien invoquer Allah'], ['noms', "Les 99 noms d'Allah"]]],
   ['Jeûne et calendrier', 'cal', [['mois', 'Calendrier musulman et fêtes'], ['savoir/ramadan', 'Le jeûne de Ramadan'], ['savoir/jeune-surerogatoire', 'Jeûnes recommandés et interdits'], ['savoir/qadr', 'La nuit du Destin']]],
@@ -2454,6 +2481,11 @@ body:not([data-v=accueil]) main{zoom:1.42}
 .reperes{position:sticky;top:0;z-index:4;display:flex;gap:6px;margin:0 -16px 12px;padding:8px 16px;background:var(--fond);border-bottom:1px solid var(--trait)}.reperes a{flex:1;text-align:center;min-height:38px;line-height:38px;border-radius:10px;background:var(--carte);color:var(--lien);font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;text-decoration:none}.recit{margin:0 0 12px}
 .seg a{flex:1;min-height:42px;line-height:42px;text-align:center;border-radius:9px;font-size:15px;color:var(--gris);text-decoration:none}.seg a[aria-pressed=true]{background:var(--p2);color:#fff;font-weight:600}
 .choixr{text-align:left;color:inherit;font:inherit;min-height:44px}.notev{display:flex;gap:8px;margin:10px 0 0;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--ocre) 13%,transparent);font-size:15px;white-space:pre-wrap}.notev svg{flex:none;width:18px;height:18px;margin-top:2px}
+
+.semt{display:flex;align-items:center;gap:16px;margin:6px 0 14px}.semt b{font:600 64px/1 var(--serif);color:var(--page-trait);font-variant-numeric:lining-nums}.semt span{font-size:18px;font-weight:600}.semt small{display:block;font-size:15px;font-weight:400;opacity:.8}
+.sems{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:8px}.sems a{display:grid;place-items:center;min-height:48px;border-radius:12px;background:var(--carte);color:var(--encre);font-variant-numeric:tabular-nums;text-decoration:none}.sems a.ok{background:var(--p2);color:#fff;font-weight:600}.sems a.la{box-shadow:0 0 0 2px var(--ocre)}.sems a[aria-current]{outline:2px solid var(--encre);outline-offset:2px}
+.jauge{height:8px;border-radius:8px;background:var(--trait);overflow:hidden}.jauge i{display:block;height:100%;background:var(--or)}.sensn{display:block}.sensn summary{cursor:pointer;min-height:32px}.sensn summary small{display:block;color:var(--gris)}.sensn p{margin:8px 0 4px}
+.semc{display:flex;align-items:center;gap:14px;text-decoration:none;color:inherit}.semc .t{flex:1}.semc small{display:block}.semn{display:grid;text-align:center;min-width:72px;padding-right:14px;border-right:1px solid var(--trait)}.semn b{font:600 38px/1.050 var(--serif);color:var(--page-trait);font-variant-numeric:lining-nums}.okf{color:var(--vert);font-weight:600}
 // Horaires de priere, calendrier lunaire, qibla. Fonctions pures, testables avec Node.
 const RAD = Math.PI / 180;
 const METHODES = {
