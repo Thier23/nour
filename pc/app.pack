@@ -22,7 +22,7 @@ Object.assign(A, {
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const natif = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
 // Ordinateur : souris, pas de boussole ni de vibration
-const PC = !natif && matchMedia('(pointer:fine)').matches, seule = matchMedia('(display-mode:standalone)').matches;
+const PC = !natif && matchMedia('(pointer:fine)').matches, BUREAU = !natif && !!window.chrome?.webview, seule = BUREAU || matchMedia('(display-mode:standalone)').matches;
 const surPC = h => natif ? h : h.replace(/(dans|sur) (le|ton) téléphone/g, 'sur cet appareil').replace(/du téléphone/g, 'de l\'appareil').replace('Comme le téléphone', 'Comme l\'appareil');
 const plug = (p, m, o = {}) => Capacitor.nativePromise(p, m, o);
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -377,9 +377,9 @@ const verrou = () => `<section class="feuille verrou"><span style="color:var(--p
 V.savoir = id => {
   const ouvert = libreLu();
   if (id) { const i = SAVOIR.findIndex(y => y.id === id), x = SAVOIR[i]; if (!x) return V.savoir(); if (!ouvert && !LIBRE.includes(x.cat)) return haut(x.titre, '#/savoir') + verrou();
-    const n = SAVOIR[i + 1]; return haut(x.titre, '#/savoir') + `<p class="gris">${esc(x.sous)}</p>${id === 'apres-priere' ? '<p><a class="btn large" href="#/inv/27">Écouter et compter</a></p>' : ''}${id === 'woudou' ? '<p><a class="btn large" href="#/ablutions">Me guider geste par geste</a></p>' : id === 'zakat' || id === 'zakat-fitr' ? '<p><a class="btn large" href="#/zakat">Calculer ma zakat</a></p>' : ''}<div class="texte">${id === 'salat-pas' ? illustre(rendre(x.corps)) : rendre(x.corps)}</div>${n ? `<p style="margin-top:26px"><a class="btn clair large" href="#/savoir/${n.id}">Suite : ${n.titre}</a></p>` : ''}`; }
+    const n = SAVOIR[i + 1]; return haut(x.titre, '#/savoir') + `<p class="gris">${esc(x.sous)}</p>${id === 'apres-priere' ? '<p><a class="btn large" href="#/inv/27">Écouter et compter</a></p>' : ''}${id.startsWith('hajj') || id === 'oumra' ? `<p><a class="btn large" href="#/hajj${id === 'oumra' ? '/oumra' : ''}">Me guider étape par étape</a></p>` : ''}${id === 'woudou' ? '<p><a class="btn large" href="#/ablutions">Me guider geste par geste</a></p>' : id === 'zakat' || id === 'zakat-fitr' ? '<p><a class="btn large" href="#/zakat">Calculer ma zakat</a></p>' : ''}<div class="texte">${id === 'salat-pas' ? illustre(rendre(x.corps)) : rendre(x.corps)}</div>${n ? `<p style="margin-top:26px"><a class="btn clair large" href="#/savoir/${n.id}">Suite : ${n.titre}</a></p>` : ''}`; }
   const g = {}; SAVOIR.forEach(x => (g[x.cat] = g[x.cat] || []).push(x));
-  let o = haut('Savoir') + `<div class="rang"><a href="#/ablutions">${ic('coeur')}Mes ablutions</a><a href="#/rattrape">${ic('recule')}Rattraper une prière</a><a href="#/mois">${ic('jour')}Calendrier et jeûnes</a><a href="#/noms">${ic('coeur')}99 noms d'Allah</a></div>` + (ouvert ? '' : `<p class="note">Purification et prière sont ouvertes. Le reste s'ouvre après ta lecture du jour. <a href="#/lecon" style="color:var(--garance);font-weight:600">Faire ma lecture</a></p>`);
+  let o = haut('Savoir') + `<h2 style="margin-top:4px">Les grandes pratiques</h2>${blocPratiques()}<div class="rang" style="grid-template-columns:1fr 1fr"><a href="#/mois">${ic('jour')}Calendrier et jeûnes</a><a href="#/noms">${ic('coeur')}99 noms d'Allah</a></div>` + (ouvert ? '' : `<p class="note">Les grandes pratiques sont ouvertes. Les autres leçons s'ouvrent après ta lecture du jour. <a href="#/lecon" style="color:var(--garance);font-weight:600">Faire ma lecture</a></p>`);
   for (const c in g) { const l = ouvert || LIBRE.includes(c); o += `<h2>${c}</h2><div class="liste">${c === 'Fondements' ? `<a class="ligne ${l ? '' : 'passe'}" href="#/noms"><span class="t">Les 99 noms d'Allah<small>Arabe, prononciation et sens</small></span>${ic(l ? 'va' : 'cadenas')}</a>` : ''}${g[c].map(x => `<a class="ligne ${l ? '' : 'passe'}" href="#/savoir/${x.id}"><span class="t">${x.titre}<small>${esc(x.sous)}</small></span>${ic(l ? 'va' : 'cadenas')}</a>`).join('')}</div>`; }
   return o + `<p class="gris petit" style="margin-top:20px">Leçons pratiques selon le rite malikite. Pour un cas personnel, demande à un savant ou à ton imam.</p>`;
 };
@@ -408,7 +408,7 @@ V.moi = () => {
   <label class="champ"><span>Taille du texte arabe</span><select data-r="taille">${opt([[.9, 'Petite'], [1, 'Normale'], [1.2, 'Grande'], [1.4, 'Très grande']], R.taille)}</select></label>
   <button class="ligne" data-a="son" aria-pressed="${R.son}"><span class="t">Son du zikromètre</span><span class="inter"></span></button></div>
   <h2>Ma discipline</h2><div class="liste"><button class="ligne" data-a="dabord" aria-pressed="${R.dabord}"><span class="t">Ma lecture d'abord<small>Les autres leçons s'ouvrent après la lecture du jour. Prières, invocations et zikr restent toujours ouverts.</small></span><span class="inter"></span></button></div><h2>Mes rappels</h2><div class="liste">${inter('priere', 'Les cinq prières', 'À l\'heure de chaque prière')}${inter('lecture', 'La lecture du jour', 'Répété toutes les 40 minutes tant qu\'elle n\'est pas faite')}${inter('matin', 'Invocations', 'Matin, soir et coucher')}${inter('nuit', 'Prière de nuit', 'Au début du dernier tiers')}${inter('jeune', 'Jeûnes et vendredi', 'La veille au soir, et le vendredi matin')}${inter('parole', 'La parole du jour', 'Une parole de réconfort, à la mi-journée')}${inter('mois', 'Programme du mois', 'Au début de chaque mois lunaire')}</div>
-  <p style="margin-top:14px">${natif ? `<button class="btn clair large" data-a="test">Tester un rappel</button>` : `${'Notification' in window ? `<button class="btn clair large" data-a="notifpc">${Notification.permission === 'granted' ? 'Tester un rappel' : 'Activer les rappels ici'}</button>` : ''}<button class="btn clair large" style="margin-top:10px" data-a="ics">Ajouter mes rappels au calendrier</button>`}</p><p class="gris petit" id="etat">${natif ? '' : 'Ici, les rappels s\'affichent tant que Noûr est ouverte, même réduite. Pour les recevoir aussi quand elle est fermée, ajoute-les à ton calendrier, de nouveau chaque mois pour suivre les horaires.'}</p>
+  <p style="margin-top:14px">${natif ? `<button class="btn clair large" data-a="test">Tester un rappel</button>` : `${BUREAU || 'Notification' in window ? `<button class="btn clair large" data-a="notifpc">${BUREAU || Notification.permission === 'granted' ? 'Tester un rappel' : 'Activer les rappels ici'}</button>` : ''}<button class="btn clair large" style="margin-top:10px" data-a="ics">Ajouter mes rappels au calendrier</button>`}</p><p class="gris petit" id="etat">${natif ? '' : BUREAU ? 'Les rappels s\'affichent même quand la fenêtre est fermée : Noûr reste près de l\'horloge. Clic droit sur son icône pour la lancer avec Windows ou la quitter.' : 'Ici, les rappels s\'affichent tant que Noûr est ouverte, même réduite. Pour les recevoir aussi quand elle est fermée, ajoute-les à ton calendrier, de nouveau chaque mois pour suivre les horaires.'}</p>
   <p style="margin-top:22px"><a class="btn large" href="#/soutien">${ic('coeur')}Soutenir Noûr</a></p><p><a class="btn clair large" href="#/avis">Donner mon avis</a></p><p><a class="btn clair large" href="#/retours">Lire les retours</a></p><div class="liste" style="margin-top:22px"><a class="ligne" href="#/apropos"><span class="t">À propos de Noûr<small>Droits d'auteur, confidentialité, conditions, sources</small></span>${ic('va')}</a></div>
   <footer class="signe"><img src="icones/logo.svg" alt="" width="92" height="92"><span>Conçu par Thierno DIENG</span><small class="gris">Version ${VER.nom}</small><small class="gris">© 2026 Thierno DIENG. Tous droits réservés</small><button class="lien" data-a="cherche">Chercher une mise à jour</button></footer>`;
 };
@@ -461,14 +461,14 @@ function rappels(jours) {
 }
 // Sur ordinateur : rappels tant que l'application est ouverte
 let filePC = [], hPC = 0;
-const montre = r => { try { const n = new Notification(r.title, { body: r.body, icon: 'icones/192.png', tag: r.title }); n.onclick = () => { focus(); location.hash = r.route; n.close(); }; return true; } catch { return false; } };
+const montre = r => { if (BUREAU) { chrome.webview.postMessage(JSON.stringify({ rappel: [r.title, r.body, r.route] })); return true; } try { const n = new Notification(r.title, { body: r.body, icon: 'icones/192.png', tag: r.title }); n.onclick = () => { focus(); location.hash = r.route; n.close(); }; return true; } catch { return false; } };
 const tickPC = () => {
-  if (natif || !S.pret || !('Notification' in window) || Notification.permission !== 'granted') return;
+  if (natif || !S.pret || !BUREAU && (!('Notification' in window) || Notification.permission !== 'granted')) return;
   const t = Date.now(); filePC.filter(r => r.at <= t && r.at > t - 6e5 && !(luAuj() && r.route === '#/lecon')).forEach(montre);
   filePC = rappels(2); hPC = t;
 };
 if (!natif) setInterval(tickPC, 20000);
-const blocPC = () => window.INSTALLE && !seule ? `<section class="maj"><b>Noûr sur ton bureau</b><span>Installe Noûr sur cet ordinateur : son icône, sa fenêtre, et la lecture sans internet.</span><button class="btn rouge" data-a="installe">Installer</button></section>` : '';
+const blocPC = () => BUREAU ? '' : PC && /Windows/.test(navigator.userAgent) ? `<section class="maj"><b>Noûr pour Windows</b><span>Un vrai logiciel à installer : son icône, sa fenêtre, et les rappels même quand elle est fermée.</span><a class="btn rouge" href="https://nour-coran.app/pc/Nour-Installation.exe" download>Télécharger le logiciel</a></section>` : window.INSTALLE && !seule ? `<section class="maj"><b>Noûr sur ton bureau</b><span>Installe Noûr sur cet ordinateur : son icône, sa fenêtre, et la lecture sans internet.</span><button class="btn rouge" data-a="installe">Installer</button></section>` : '';
 addEventListener('installable', () => { if (BASE && /^#\/(accueil|moi)?$/.test(location.hash || '#/')) rend(true); });
 let tP; const planifier = () => { if (!natif) return tickPC(); if (natif && S.pret) { clearTimeout(tP); tP = setTimeout(async () => { await programme(); compteRap(); }, 500); } };
 const compteRap = () => { if (natif && $('#etat')) plug('LocalNotifications', 'getPending').then(r => { const n = r.notifications.length; if ($('#etat') && n > 5) $('#etat').textContent = `${n} rappels programmés pour les jours à venir.`; }).catch(() => { }); };
@@ -490,7 +490,7 @@ function calendrier() {
 /* ---------- actions ---------- */
 const A = {
   installe: async () => { const i = window.INSTALLE; if (!i) return; i.prompt(); const c = await i.userChoice; if (c.outcome === 'accepted') { window.INSTALLE = null; voixPC(); dire('Noûr est installée. Tu la trouveras sur ton bureau ou dans le menu Démarrer.'); rend(true); } },
-  notifpc: async () => { if (Notification.permission !== 'granted' && await Notification.requestPermission() !== 'granted') return dire('Autorise les notifications de Noûr dans ton navigateur.'); tickPC(); montre({ title: 'Noûr', body: 'Tes rappels s\'afficheront ici.', route: '#/accueil' }); rend(true); },
+  notifpc: async () => { if (!BUREAU && Notification.permission !== 'granted' && await Notification.requestPermission() !== 'granted') return dire('Autorise les notifications de Noûr dans ton navigateur.'); tickPC(); montre({ title: 'Noûr', body: 'Tes rappels s\'afficheront ici.', route: '#/accueil' }); rend(true); },
   va: r => location.hash = r, retour: r => location.hash = r,
   coche: k => { const j = cle(new Date()), f = S.fait[j] = S.fait[j] || {}; f[k] ? delete f[k] : f[k] = 1; if (f[k]) vibre('pas'); garde(); rend(true); },
   vue: v => { P.vue = v; rend(true); }, tout: () => { P.tout = 1; rend(true); },
@@ -973,7 +973,7 @@ window.BOITE = (mode, geste) => new Promise((ok, ko) => {
   o.onsuccess = () => { const b = o.result, t = b.transaction('p', mode, { durability: 'strict' }), r = geste(t.objectStore('p')); t.oncomplete = () => { b.close(); ok(r.result); }; t.onabort = t.onerror = () => { b.close(); ko(t.error); }; };
 });
 (async () => {
-  const SCRIPTS = ['ouverture.js', 'contenu.js', 'temps.js', 'chapelet.js', 'app.js', 'pays.js', 'plus.js', 'calendrier.js', 'prier.js', 'qibla.js', 'soutien.js', 'reconfort.js', 'ablutions.js', 'lien.js', 'apropos.js'];
+  const SCRIPTS = ['ouverture.js', 'contenu.js', 'temps.js', 'chapelet.js', 'app.js', 'pays.js', 'plus.js', 'calendrier.js', 'prier.js', 'qibla.js', 'soutien.js', 'reconfort.js', 'ablutions.js', 'lien.js', 'apropos.js', 'hajj.js'];
   const ote = async () => { try { await BOITE('readwrite', s => s.delete('p')); } catch { } }, essais = () => { const [c, n] = (localStorage.getItem('nour_essais') || '').split(':'); return p && +c === p.code ? +n : 0; }, note = n => localStorage.setItem('nour_essais', p.code + ':' + n);
   let p = null; try { p = await BOITE('readonly', s => s.get('p')); p = p ? JSON.parse(p) : null; } catch { p = null; }
   if (!window.Capacitor) p = null; // version PC : mise a jour par sw.js, pas par paquet
@@ -994,6 +994,78 @@ window.BOITE = (mode, geste) => new Promise((ok, ko) => {
   // Saine des que l'accueil s'affiche. Trois demarrages rates : retour a la version installee.
   if (p) { let k = 0; const t = setInterval(() => { if (document.querySelector('#vue').innerText.length > 60 && document.querySelector('#nav a, #vue button')) { note(0); clearInterval(t); } else if (++k > 60) clearInterval(t); }, 250); }
 })();
+'use strict';
+// Hajj et 'Oumra : espace principal, plans, guide pas a pas avec compteur de tours
+const TALB = 'ar: لَبَّيْكَ اللَّهُمَّ لَبَّيْكَ، لَبَّيْكَ لَا شَرِيكَ لَكَ لَبَّيْكَ، إِنَّ الْحَمْدَ وَالنِّعْمَةَ لَكَ وَالْمُلْكَ، لَا شَرِيكَ لَكَ\nph: Labbayka llâhoumma labbayk, labbayka lâ charîka laka labbayk, inna l-ḥamda wa-n-niʿmata laka wa-l-moulk, lâ charîka lak\nMe voici, ô Allah, me voici. Me voici, Tu n\'as pas d\'associé, me voici. La louange, le bienfait et la royauté T\'appartiennent. Tu n\'as pas d\'associé (Boukhari 1549, Mouslim 1184).';
+const RABB = 'ar: رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ\nph: Rabbanâ âtinâ fi d-dounyâ ḥasanah, wa fi l-âkhirati ḥasanah, wa qinâ ʿadhâba n-nâr\nSeigneur, accorde-nous un bien ici-bas et un bien dans l\'au-delà, et protège-nous du châtiment du Feu (2:201).';
+const TAWAF = 'Avec les ablutions, la Ka\'ba à ta gauche. Chaque tour part de la Pierre noire et y revient. Passe à l\'extérieur du muret en arc de cercle (le Hijr) : il fait partie de la Ka\'ba.\n- À la Pierre noire : touche-la si c\'est possible sans pousser personne, sinon fais-lui signe de la main et dis « Allahou akbar » (Boukhari 1613)\n- L\'homme presse le pas dans les trois premiers tours, à l\'arrivée à La Mecque (Boukhari 1603, Mouslim 1261)\n- Invoque avec tes mots, dans ta langue. Il n\'y a pas de formule imposée par tour\nEntre le coin yéménite et la Pierre noire, dis (Abou Dawoud 1892) :\n' + RABB;
+const SAY = 'Monte sur As-Safa, tourne-toi vers la Ka\'ba. L\'aller vers Al-Marwa compte pour un trajet, le retour pour un autre : tu finis à Al-Marwa.\nÀ la première montée, dis :\nar: إِنَّ الصَّفَا وَالْمَرْوَةَ مِنْ شَعَائِرِ اللَّهِ\nph: Inna ṣ-ṣafâ wa-l-marwata min chaʿâʾiri llâh\nAs-Safa et Al-Marwa sont parmi les rites d\'Allah (2:158). Puis, sur chacune des deux collines, trois fois, avec tes propres invocations entre elles (Mouslim 1218) :\nar: لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ، لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ، أَنْجَزَ وَعْدَهُ، وَنَصَرَ عَبْدَهُ، وَهَزَمَ الْأَحْزَابَ وَحْدَهُ\nph: Lâ ilâha illa llâhou waḥdahou lâ charîka lah, lahou l-moulkou wa lahou l-ḥamdou wa houwa ʿalâ koulli chayʾin qadîr. Lâ ilâha illa llâhou waḥdah, andjaza waʿdah, wa naṣara ʿabdah, wa hazama l-aḥzâba waḥdah\nIl n\'y a de divinité qu\'Allah, Seul, sans associé. À Lui la royauté et la louange, et Il est capable de toute chose. Il n\'y a de divinité qu\'Allah, Seul. Il a tenu Sa promesse, secouru Son serviteur et vaincu, Seul, les coalisés.\n- Entre les deux repères verts, l\'homme court doucement ; la femme marche';
+const MAQAM = 'Va derrière la station d\'Ibrahim, ou ailleurs dans la mosquée s\'il y a foule :\nar: وَاتَّخِذُوا مِنْ مَقَامِ إِبْرَاهِيمَ مُصَلًّى\nph: Wattakhidhoû min maqâmi ibrâhîma mouṣallâ\nPrenez la station d\'Ibrahim comme lieu de prière (2:125).\n- Prie 2 rak\'at : Al-Kafiroun dans la première, Al-Ikhlas dans la seconde (Mouslim 1218)\n- Bois ensuite de l\'eau de Zamzam et invoque Allah (Ibn Majah 3062)';
+const IHR = 'Avant de dépasser le miqat. En avion, prépare-toi avant le vol et formule l\'intention quand l\'équipage annonce le miqat.\n- Coupe tes ongles, lave-toi entièrement (Tirmidhi 830)\n- L\'homme met deux pièces de tissu non cousues et des sandales. La femme garde un habit ample et couvrant, sans voile sur le visage ni gants (Boukhari 1542 et 1838)\n- Prie 2 rak\'at, puis entre en ihram par l\'intention du cœur\n';
+const RITES = {
+  oumra: { t: 'La \'Oumra pas à pas', s: 'Quelques heures, toute l\'année', e: [
+    ['L\'ihram au miqat', IHR + 'Pour la \'oumra, tu peux dire :\nar: لَبَّيْكَ اللَّهُمَّ عُمْرَةً\nph: Labbayka llâhoumma ʿoumrah\nMe voici, ô Allah, pour une \'oumra.'],
+    ['La talbiya', 'Répète-la souvent, sur la route de La Mecque. L\'homme élève la voix, la femme la dit à voix basse.\n' + TALB],
+    ['Le tawaf : 7 tours', TAWAF, 7, 'tour'],
+    ['Deux rak\'at et Zamzam', MAQAM],
+    ['Le sa\'y : 7 trajets', SAY, 7, 'trajet'],
+    ['Se couper les cheveux', 'L\'homme se rase la tête, ou raccourcit tous ses cheveux. Le Prophète ﷺ a invoqué trois fois pour ceux qui se rasent, puis une fois pour ceux qui raccourcissent (Boukhari 1727, Mouslim 1301). La femme coupe seulement la longueur d\'un bout de doigt (Abou Dawoud 1984).\nTa \'oumra est terminée : les interdits de l\'ihram sont levés. Qu\'Allah l\'accepte.']] },
+  rite: { t: 'Le Hajj jour par jour', s: 'Du 8 au 13 Dhoul-Hijja', e: [
+    ['Avant le 8 : ihram et arrivée', IHR + '- Ifrad : tu as l\'intention du hajj seul. C\'est la forme que préfère l\'imam Malik\n- Tamattou\' : tu fais d\'abord une \'oumra complète, puis tu reprends l\'ihram pour le hajj le 8\n- Qiran : tu as l\'intention des deux ensemble\nEn arrivant avec l\'ifrad ou le qiran, fais le tawaf d\'arrivée, puis le sa\'y. Répète la talbiya :\n' + TALB],
+    ['Le 8 : Mina', 'Va à Mina dans la matinée. Pries-y Dhouhr, \'Asr, Maghrib, \'Icha et le Soubh du 9, chacune à son heure, celles de quatre rak\'at réduites à deux (Mouslim 1218). Ce séjour est une sounna.'],
+    ['Le 9 : \'Arafa, le cœur du hajj', '« Le hajj, c\'est \'Arafa » (Tirmidhi 889). Celui qui manque \'Arafa manque son hajj.\n- Pars après le lever du soleil\n- Prie Dhouhr et \'Asr réunies et raccourcies, à l\'heure du Dhouhr\n- Vérifie que tu es bien à l\'intérieur des limites de \'Arafa : la vallée de \'Ourana n\'en fait pas partie\n- Invoque jusqu\'au coucher du soleil, tourné vers la qibla, les mains levées\n- Ne pars jamais avant le coucher : chez les malikites, être présent un moment de la nuit est un pilier\nLa meilleure invocation est celle du jour de \'Arafa (Tirmidhi 3585) :\nar: لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ، وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ\nph: Lâ ilâha illa llâhou waḥdahou lâ charîka lah, lahou l-moulkou wa lahou l-ḥamd, wa houwa ʿalâ koulli chayʾin qadîr\nIl n\'y a pas de jour où Allah libère plus de serviteurs du Feu (Mouslim 1348).'],
+    ['La nuit du 9 au 10 : Mouzdalifa', '- Pars de \'Arafa après le coucher, dans le calme\n- Prie Maghrib et \'Icha réunies à Mouzdalifa, \'Icha en deux rak\'at\n- Dors, prie le Soubh, puis invoque Allah jusqu\'à ce qu\'il fasse bien clair (Mouslim 1218)\n- Ramasse de petits cailloux, un peu plus gros qu\'un pois chiche\nChez les malikites, s\'y arrêter le temps de poser ses bagages est obligatoire, y passer la nuit est une sounna. Les personnes faibles peuvent partir avant l\'aube (Boukhari 1676, Mouslim 1295).'],
+    ['Le 10 : la grande stèle', 'À Mina, lance 7 petits cailloux sur la grande stèle (jamrat al-\'Aqaba), un par un, en disant à chaque fois « Allahou akbar » (Boukhari 1750, Mouslim 1296).\nLa talbiya cesse : dès le départ vers la prière de \'Arafa chez l\'imam Malik ; au premier caillou chez d\'autres savants, d\'après Boukhari 1544.\nTouche chaque caillou :', 7, 'caillou'],
+    ['Le 10 : sacrifice et cheveux', '- Sacrifie, si tu fais le tamattou\' ou le qiran. Celui qui ne le peut pas jeûne 3 jours pendant le hajj et 7 au retour (2:196)\n- Rase-toi ou raccourcis tes cheveux\nL\'ihram est alors levé en partie : tout redevient permis, sauf les rapports conjugaux, et chez l\'imam Malik la chasse, ainsi que le parfum, qu\'il déconseille avant le tawaf.\nL\'ordre du jour est lapider, sacrifier, se raser, faire le tawaf. À ceux qui avaient interverti, le Prophète ﷺ répondit : « Fais, il n\'y a pas de mal » (Boukhari 83, Mouslim 1306). Chez les malikites, lapide toujours avant de te raser.'],
+    ['Le 10 : tawaf al-ifada', 'C\'est un pilier : « qu\'ils fassent les tours autour de l\'antique Maison » (22:29). Après lui, tout est de nouveau permis, si le sa\'y est fait.\n' + TAWAF, 7, 'tour'],
+    ['Le sa\'y du hajj', 'À faire maintenant si tu ne l\'as pas fait après le tawaf d\'arrivée, ou si tu fais le tamattou\'.\n' + SAY, 7, 'trajet'],
+    ['Les 11, 12 et 13 : Mina', 'Passe les nuits à Mina. Chaque jour, après le Dhouhr, lapide les trois stèles dans l\'ordre, 7 cailloux chacune, soit 21 (Boukhari 1751, Mouslim 1299).\n- Après la petite et la moyenne, écarte-toi, tourne-toi vers la qibla et invoque longuement. Pas après la grande\n- Tu peux partir le 12, avant le coucher du soleil, ou rester jusqu\'au 13 (2:203)\n- Ce sont des jours où l\'on mange, boit et évoque Allah (Mouslim 1141)\nCompte les cailloux d\'une journée :', 21, 'caillou'],
+    ['Le tawaf d\'adieu', 'Que la dernière chose que tu fasses à La Mecque soit un tawaf. La femme qui a ses règles en est dispensée (Boukhari 1755, Mouslim 1328). Il est recommandé chez les malikites.\nTon hajj est terminé. Qu\'Allah l\'accepte, et qu\'Il efface tes péchés.', 7, 'tour']] }
+};
+Object.assign(IC, {
+  kaaba: '<path d="M4 7.500 12 4l8 3.500v9L12 20l-8-3.500Z"/><path d="M4 7.500 12 11l8-3.500M12 11v9M4 11.200l8 3.500 8-3.500"/>', pain: '<path d="M20 14.500A8.500 8.500 0 1 1 10 4a6.800 6.800 0 0 0 10 10.500Z"/>', don: '<circle cx="12" cy="7" r="3.500"/><path d="M4 14h4l3 2h4M4 19h9l7-5c-1-1.500-2.500-1.200-3.500-.5L14 15"/>', nuit: '<path d="M18 15A7.500 7.500 0 1 1 10 5a6 6 0 0 0 8 10Z"/><path d="M18 4v4M16 6h4"/>', adieu: '<path d="M4 20V11a8 8 0 0 1 16 0v9M4 20h16M9 20v-7M15 20v-7"/>', anneau: '<circle cx="9" cy="14" r="5.500"/><circle cx="15" cy="14" r="5.500"/><path d="M7.500 5.500 9 4l1.500 1.500L9 7.500Z"/>', mains: '<path d="M11 20v-6.500L8 6.500C7.500 5.300 6 5.700 6 7v5l-2 2.500V20M13 20v-6.500l3-7c.5-1.200 2-.8 2 .5v5l2 2.500V20"/>', tapis: '<path d="M6 3h12v18H6Z"/><path d="M9 18v-7a3 3 0 0 1 6 0v7Z"/>', belier: '<path d="M8 10c0 6 1.500 10 4 10s4-4 4-10c-2.500-1.500-5.500-1.500-8 0Z"/><path d="M8 10c-3 1-5-.5-5-3s3-3.500 4-1.500M16 10c3 1 5-.5 5-3s-3-3.500-4-1.500"/>', goutte: '<path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11Z"/>'
+});
+['Jeûne', 'Zakat et aumône', 'Hajj et \'Oumra', 'Vie du musulman'].forEach(c => LIBRE.includes(c) || LIBRE.push(c));
+const PRATIQUES = [['savoir/salat-pas', 'tapis', 'La prière'], ['ablutions', 'goutte', 'Les ablutions'], ['savoir/ramadan', 'pain', 'Le jeûne'], ['savoir/zakat', 'don', 'La zakat'], ['hajj', 'kaaba', 'Hajj et \'Oumra'], ['savoir/tahajjoud', 'nuit', 'Prière de nuit'], ['savoir/doua', 'mains', 'Les invocations'], ['savoir/udhiya', 'belier', 'Le sacrifice'], ['savoir/nikah', 'anneau', 'Le mariage'], ['savoir/naissance', 'coeur', 'La naissance'], ['savoir/janaza-priere', 'adieu', 'Prière mortuaire'], ['rattrape', 'recule', 'Rattraper']];
+const blocPratiques = () => `<div class="rang prat">${PRATIQUES.map(([h, i, t]) => `<a href="#/${h}">${ic(i)}${t}</a>`).join('')}</div>`;
+
+// Plan du tawaf, vu du ciel, le nord en haut : la Pierre noire est au coin est, on tourne dans le sens inverse des aiguilles
+const planTawaf = () => `<svg viewBox="0 0 400 330" role="img" aria-label="Plan du tawaf : on part de la Pierre noire et on tourne avec la Ka'ba à sa gauche"><circle cx="170" cy="165" r="128" fill="none" stroke="#e3bd5f" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round" class="pt"/>
+<path d="M170 105 230 165 170 225 110 165Z" fill="#14100c" stroke="#e3bd5f" stroke-width="4" stroke-linejoin="round"/><path d="M103 150A47 47 0 0 1 155 98" fill="none" stroke="#f8e6b4" stroke-width="6" stroke-linecap="round"/><path d="M203 126 215 138" stroke="#f1d27f" stroke-width="8"/><circle cx="230" cy="165" r="8" fill="#fff" stroke="#c9962f" stroke-width="3"/><rect x="231" y="105" width="12" height="12" rx="3" fill="#f1d27f"/>
+<path d="M243 107 282 62" stroke="#f1d27f" stroke-width="1.500"/><path d="M242 165H312" stroke="#7fd6a8" stroke-width="4" stroke-dasharray="7 5"/><path d="M298 165 289 180M298 165 307 180" transform="rotate(-6 298 165) translate(0 -26)" stroke="#f1d27f" stroke-width="5" stroke-linecap="round" fill="none"/><path d="M42 165 33 150M42 165 51 150" transform="translate(0 26)" stroke="#f1d27f" stroke-width="5" stroke-linecap="round" fill="none"/>
+<text x="318" y="163">Pierre noire</text><text x="318" y="181" class="pp">départ, arrivée</text><text x="396" y="54" text-anchor="end">Station d'Ibrahim</text><text x="100" y="92" text-anchor="middle">Le Hijr</text><text x="170" y="252" text-anchor="middle">Coin yéménite</text></svg>`;
+const planHajj = () => { const P = [[40, 'La Mecque', 'Tawaf, sa\'y'], [125, 'Mina', 'Le 8, puis 10 à 13'], [215, 'Mouzdalifa', 'Nuit du 9 au 10'], [305, '\'Arafa', 'Le 9']]; return `<svg viewBox="0 0 345 190" role="img" aria-label="Trajet du hajj : La Mecque, Mina, 'Arafa, Mouzdalifa, Mina, La Mecque"><path d="M40 95Q82 40 125 86Q215 20 305 86" fill="none" stroke="#7fd6a8" stroke-width="3" stroke-dasharray="7 5"/><path d="M305 104Q260 146 215 104Q170 146 125 104Q82 146 40 104" fill="none" stroke="#f1d27f" stroke-width="3" stroke-dasharray="7 5"/>${P.map(([x, t, s], i) => `<g transform="translate(${x} 95)" fill="${i ? '#17694e' : '#14100c'}" stroke="#e3bd5f" stroke-width="2.200"><path d="M-9-9H9V9H-9Z"/><path d="M0-13 13 0 0 13-13 0Z"/></g><text x="${x}" y="${i % 2 ? 168 : 158}" text-anchor="middle">${t}</text><text x="${x}" y="${i % 2 ? 183 : 173}" text-anchor="middle" class="pp">${s}</text>`).join('')}<text x="215" y="36" text-anchor="middle" class="pp">aller</text></svg>`; };
+
+const riteS = k => { S.rites = S.rites || {}; return S.rites[k] = S.rites[k] || { i: 0, n: {} }; };
+V.hajj = id => {
+  if (RITES[id]) {
+    const R = RITES[id], st = riteS(id), i = Math.min(st.i, R.e.length - 1), [t, d, max, nom] = R.e[i], n = st.n[i] || 0;
+    return haut(R.t, '#/hajj') + `<div class="etapes" aria-hidden="true">${R.e.map((_, j) => `<i class="${j < i ? 'oui' : j === i ? 'ici' : ''}"></i>`).join('')}</div><p class="gris petit">Étape ${i + 1} sur ${R.e.length}</p>
+    <h2 style="margin-top:4px">${t}</h2>${nom === 'tour' && i < R.e.length ? `<div class="qib leppi plan">${planTawaf()}</div>` : ''}<div class="texte">${rendre(d)}</div>
+    ${max ? `<button class="tours-c" data-a="tour:${id}:${i}" aria-label="Compter un ${nom}"><span class="tc">${Array.from({ length: max }, (_, j) => `<i class="${j < n ? 'oui' : ''}"></i>`).join('')}</span><b>${n >= max ? 'Terminé' : `${n} sur ${max}`}</b><small>${n >= max ? 'Passe à l\'étape suivante' : `Touche à chaque ${nom} accompli`}</small></button>${n ? `<p style="text-align:center"><button class="lien" data-a="tourz:${id}:${i}">Recommencer le compte</button></p>` : ''}` : ''}
+    <div class="deux">${i ? `<button class="btn clair" data-a="etape:${id}:-1">Précédent</button>` : `<a class="btn clair" href="#/hajj">Retour</a>`}${i < R.e.length - 1 ? `<button class="btn rouge" data-a="etape:${id}:1">Suivant</button>` : `<button class="btn rouge" data-a="etapez:${id}">Terminer</button>`}</div>`;
+  }
+  const lien = x => `<a class="ligne" href="#/savoir/${x.id}"><span class="t">${x.titre}<small>${esc(x.sous)}</small></span>${ic('va')}</a>`, carte = k => { const s = (S.rites || {})[k]; return `<a class="ligne" href="#/hajj/${k}"><span class="mini">${ic(k === 'oumra' ? 'kaaba' : 'jour')}</span><span class="t"><b>${RITES[k].t}</b><small>${s && s.i ? `Reprendre à l'étape ${s.i + 1}` : RITES[k].s}</small></span>${ic('va')}</a>`; };
+  return haut('Hajj et \'Oumra', '#/savoir') + `<section class="qib leppi plan"><div style="width:96px;margin:4px auto 0">${kaaba()}</div><p class="ar" lang="ar" style="text-align:center;color:#f8e6b4;margin:2px 0">لَبَّيْكَ اللَّهُمَّ لَبَّيْكَ</p><p style="text-align:center;margin:0 0 6px">Me voici, ô Allah, me voici</p></section>
+  <h2>Me guider</h2><div class="liste">${carte('oumra')}${carte('rite')}</div><p class="gris petit">Une étape à la fois, avec ce que tu dis et le compte de tes tours. Tout marche sans internet.</p>
+  <h2>Le trajet du hajj</h2><div class="qib leppi plan">${planHajj()}</div>
+  <h2>À connaître</h2><div class="liste">${SAVOIR.filter(x => x.cat === 'Hajj et \'Oumra').map(lien).join('')}</div>
+  <p class="gris petit" style="margin-top:20px">Selon le rite malikite, avec les autres avis quand ils comptent. Les règles d'entrée et de santé changent chaque année : vérifie-les auprès des autorités et de ton agence. Pour un cas personnel, demande au guide de ton groupe.</p>`;
+};
+Object.assign(ONG, { hajj: 'savoir' });
+Object.assign(A, {
+  tour: a => { const [k, i] = a.split(':'), s = riteS(k), m = RITES[k].e[i][2]; if ((s.n[i] || 0) >= m) return; s.n[i] = (s.n[i] || 0) + 1; garde(); if (natif) plug('Haptics', 'impact', { style: s.n[i] === m ? 'HEAVY' : 'LIGHT' }); else navigator.vibrate?.(s.n[i] === m ? 200 : 30); rend(true); },
+  tourz: a => { const [k, i] = a.split(':'); riteS(k).n[i] = 0; garde(); rend(true); },
+  etape: async a => { const [k, d] = a.split(':'), s = riteS(k); s.i = Math.max(0, Math.min(RITES[k].e.length - 1, s.i + +d)); garde(); await rend(true); scrollTo(0, 0); },
+  etapez: k => { S.rites[k] = { i: 0, n: {} }; garde(); dire('Qu\'Allah l\'accepte.'); location.hash = '#/hajj'; }
+});
+{ const s = document.createElement('style'); s.textContent = `
+.plan{margin:12px 0;padding:14px 10px}.plan text{font:600 14px Texte,sans-serif;fill:#fff6da}.plan text.pp{font-weight:400;font-size:11px;fill:#e5dcc0}.plan .pt{transform-origin:170px 165px;animation:ptour 40s linear infinite}@keyframes ptour{to{transform:rotate(-360deg)}}@media(prefers-reduced-motion:reduce){.plan .pt{animation:none}}
+.etapes{display:flex;gap:5px;margin:4px 0 8px}.etapes i{flex:1;height:6px;border-radius:6px;background:var(--trait)}.etapes .oui{background:var(--vert)}.etapes .ici{background:var(--ocre)}
+.tours-c{display:grid;justify-items:center;gap:6px;width:100%;margin:18px 0 6px;padding:22px 16px;border:2px solid var(--ocre);border-radius:24px;background:var(--carte);color:var(--encre);font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}.tours-c:active{transform:scale(.985)}.tours-c b{font:600 32px/1.1 Titre,serif}.tours-c small{color:var(--gris);font-size:15px}
+.tc{display:flex;flex-wrap:wrap;justify-content:center;gap:9px;max-width:320px}.tc i{width:22px;height:22px;background:var(--trait);-webkit-mask:var(--etoile) center/contain no-repeat;mask:var(--etoile) center/contain no-repeat;transition:background .25s,transform .25s}.tc .oui{background:var(--ocre);transform:scale(1.18)}
+.deux{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:22px 0}.deux .btn{text-align:center}
+@media(min-width:960px) and (pointer:fine){.rang.prat{grid-template-columns:repeat(4,1fr)}.tc{max-width:none}}`; document.head.append(s); }
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -1018,7 +1090,7 @@ window.BOITE = (mode, geste) => new Promise((ok, ko) => {
 </html>
 'use strict';
 // Lien avec la base (Supabase). Rien ne part sans accord, et la pratique religieuse n'est jamais envoyee.
-const VER = { code: 7, nom: '1.6' };
+const VER = { code: 8, nom: '1.7' };
 const LIEN = { url: 'https://ksakeepbsbyrfpwzhbql.supabase.co', cle: 'sb_publishable_hWrJsg_gqXsRhWnEFGnFjQ_JsW3SXE7' };
 async function appel(chemin, { corps, jeton } = {}) {
   const stop = new AbortController(), t = setTimeout(() => stop.abort(), 15000);
@@ -1047,7 +1119,7 @@ async function vide() {
 }
 async function depose(n, c) { (S.attente = S.attente || []).push([n, c]); garde(); await vide(); return !S.attente.length; }
 
-const fiche = () => ({ p_id: idCom(), p_nom: S.reg.nom || '', p_tel: S.com.tel || '', p_pays: S.reg.pays || '', p_langue: S.reg.langue || '', p_version: VER.nom, p_appareil: natif ? 'Android' : 'Web' });
+const fiche = () => ({ p_id: idCom(), p_nom: S.reg.nom || '', p_tel: S.com.tel || '', p_pays: S.reg.pays || '', p_langue: S.reg.langue || '', p_version: VER.nom, p_appareil: natif ? 'Android' : BUREAU ? 'Windows' : 'Web' });
 async function synchro(force) {
   if (!idCom() || petit()) return false;
   const f = JSON.stringify(fiche()) + cle(new Date()); if (!force && S.com.vu === f) return true;
@@ -3994,8 +4066,8 @@ ph: Allâhoumma innî asʾalouka ʿilman nâfiʿâ, wa rizqan ṭayyibâ, wa ʿa
 Les anges prient pour celui qui reste là où il a prié, tant qu'il garde ses ablutions : « Ô Allah, pardonne-lui. Ô Allah, fais-lui miséricorde » (Boukhari 445, Mouslim 649).
 ## Les prières surérogatoires
 - Celui qui prie douze rak'at surérogatoires par jour, Allah lui bâtit une maison au Paradis (Mouslim 728)
-- Les plus connues : 2 avant le Soubh, 4 avant le Dhouhr et 2 après, 2 après le Maghrib, 2 après l''Icha (At-Tirmidhi 415)
-- Pas de prière surérogatoire après le Soubh jusqu'au lever du soleil, ni après l''Asr jusqu'au coucher (Boukhari 586, Mouslim 827)
+- Les plus connues : 2 avant le Soubh, 4 avant le Dhouhr et 2 après, 2 après le Maghrib, 2 après l'Icha (At-Tirmidhi 415)
+- Pas de prière surérogatoire après le Soubh jusqu'au lever du soleil, ni après l'Asr jusqu'au coucher (Boukhari 586, Mouslim 827)
 note: Tu débutes ? Commence par les étapes 1, 2 et 5. L'œuvre la plus aimée d'Allah est la plus régulière, même si elle est petite (Boukhari 6464, Mouslim 783).
 
 === qada|Prière|Rattraper toutes les prières|Oubli, sommeil, années manquées, voyage, maladie
@@ -4507,6 +4579,195 @@ D'une 'oumra à l'autre, les péchés commis entre elles sont expiés (Boukhari,
 4. 7 trajets entre As-Safa et Al-Marwa.
 5. Se raser ou se raccourcir les cheveux : fin de la 'oumra.
 C'est une sunna très appuyée une fois dans la vie, chez les malikites.
+
+=== hajj-merites|Hajj et 'Oumra|Les mérites du hajj et de la 'oumra|Ce que le Prophète ﷺ a promis
+« Et c'est un devoir envers Allah pour les gens qui ont les moyens d'aller faire le pèlerinage de la Maison » (3:97).
+- Le hajj accepté n'a pas d'autre récompense que le Paradis (Boukhari 1773, Mouslim 1349)
+- Celui qui fait le hajj sans rapport ni perversité revient comme le jour où sa mère l'a mis au monde (Boukhari 1521, Mouslim 1350)
+- D'une 'oumra à l'autre, les péchés commis entre elles sont expiés (Boukhari 1773, Mouslim 1349)
+- Une 'oumra pendant le Ramadan équivaut à un hajj en récompense ; elle ne remplace pas le hajj obligatoire (Boukhari 1782, Mouslim 1256)
+- Pour les femmes, le meilleur combat est un hajj accepté (Boukhari 1520)
+## Une prière à la mosquée sacrée
+Elle vaut cent mille prières ailleurs (Ibn Majah 1406).
+
+=== hajj-preparer|Hajj et 'Oumra|Se préparer avant de partir|Le cœur, l'argent, la famille, les affaires
+## Le cœur et les droits des autres
+- Purifie ton intention : pour Allah seul, pas pour le titre ni les photos
+- Repens-toi, rends ce que tu dois, demande pardon à ceux que tu as blessés
+- Paie avec de l'argent licite : « Allah est bon et n'accepte que ce qui est bon » (Mouslim 1015)
+- Laisse à ta famille de quoi vivre, et un testament écrit (Boukhari 2738, Mouslim 1627)
+- Apprends les rites : « Prenez de moi vos rites » (Mouslim 1297)
+## Dans la valise
+- Deux tenues d'ihram, une ceinture, des sandales
+- Savon et crème sans parfum, petits ciseaux en bagage de soute
+- Médicaments avec ordonnance, chapeau pour après l'ihram, parapluie, gourde
+- Copies du passeport, du visa et du contact du groupe
+## Vaccins et papiers
+Le visa et les vaccins demandés changent selon l'année et le pays. Vérifie auprès de ton agence, du ministère chargé du pèlerinage et d'un centre de vaccination.
+note: Marche une demi-heure par jour dans les semaines qui précèdent : on parcourt beaucoup de kilomètres à pied.
+
+=== hajj-miqat|Hajj et 'Oumra|L'ihram et les miqats|Où, quand et comment y entrer
+L'ihram est l'intention d'entrer dans le rite. Le vêtement n'en est que le signe.
+## Les lieux fixés par le Prophète ﷺ (Boukhari 1524, Mouslim 1181)
+- Dhoul-Houlayfa : pour Médine
+- Al-Jouhfa, aujourd'hui Rabigh : pour l'Afrique de l'Ouest, le Maghreb, l'Égypte, le Levant et l'Europe selon la route
+- Qarn al-Manazil : pour le Najd et le Golfe
+- Yalamlam : pour le Yémen et l'Asie du Sud selon la route
+- Dhat 'Irq : pour l'Irak
+Celui qui passe par un autre miqat que le sien entre en ihram à celui par lequel il passe.
+## Les mois du hajj
+Chawwal, Dhoul-Qi'da et Dhoul-Hijja. La 'oumra se fait toute l'année, sauf pour celui qui est en train de faire le hajj.
+## Si tu as dépassé le miqat sans ihram
+Reviens au miqat si tu le peux. Sinon, entre en ihram là où tu es et sacrifie un mouton à La Mecque.
+
+=== hajj-interdits|Hajj et 'Oumra|Les interdits de l'ihram|Et comment réparer une faute
+## Pour tous
+- Rapports conjugaux, baisers et ce qui y mène
+- Conclure ou célébrer un mariage (Mouslim 1409)
+- Se parfumer, sur le corps ou les habits
+- Couper ses cheveux, ses poils ou ses ongles
+- Chasser un animal terrestre, ou aider à le chasser (5:95)
+- Se disputer et mal parler : « point de rapport, point de perversité, point de dispute pendant le hajj » (2:197)
+## Pour l'homme
+Vêtements cousus à la forme du corps, chaussures couvrant les chevilles, et tout ce qui touche la tête : bonnet, turban (Boukhari 1542, Mouslim 1177).
+## Pour la femme
+Le voile sur le visage et les gants (Boukhari 1838). Elle porte sinon ses habits habituels.
+## Permis
+Se laver, changer de tenue d'ihram, porter une montre, des lunettes ou une ceinture, s'abriter sous une tente.
+## Réparer (la fidya)
+Celui qui enfreint un interdit, par besoin ou par oubli chez les malikites, choisit entre trois choses (2:196 ; Boukhari 1814, Mouslim 1201) :
+- Jeûner 3 jours
+- Nourrir 6 pauvres, deux moudd chacun
+- Sacrifier un mouton
+Les rapports avant 'Arafa annulent le hajj : il faut le terminer, le refaire et sacrifier. Pour toute faute, demande aussitôt au guide religieux de ton groupe.
+
+=== hajj-femmes|Hajj et 'Oumra|Femmes, enfants, malades et absents|Les cas particuliers
+## Pendant les règles
+Tu entres en ihram et tu fais tout, sauf le tawaf, jusqu'à la purification (Boukhari 305, Mouslim 1211). Le sa'y vient toujours après un tawaf, donc il attend aussi. Si le départ approche et que tu n'as pas fait le tawaf al-ifada, parles-en vite au guide de ton groupe.
+## Voyager
+La femme voyage avec son mari ou un proche parent (Boukhari 1862, Mouslim 1341). Pour le hajj obligatoire, les malikites admettent qu'elle parte avec un groupe sûr.
+## L'enfant
+Son hajj est valable et ses parents en ont la récompense (Mouslim 1336). Devenu adulte, il devra faire le sien.
+## La personne faible ou âgée
+Elle peut faire le tawaf et le sa'y en fauteuil. Elle peut charger quelqu'un de lancer ses cailloux.
+## Faire le hajj pour un autre
+Une femme demanda à faire le hajj pour son père trop âgé, et le Prophète ﷺ répondit oui (Boukhari 1513, Mouslim 1334). Il faut avoir fait d'abord le sien (Abou Dawoud 1811). L'imam Malik est plus réservé pour une personne vivante : demande à un savant.
+
+=== hajj-erreurs|Hajj et 'Oumra|Les erreurs à éviter|Pour ne pas abîmer son pèlerinage
+- Dépasser le miqat sans ihram, surtout en avion
+- Pousser et blesser les gens pour embrasser la Pierre noire : un signe de la main suffit
+- Passer à l'intérieur du Hijr pendant le tawaf : ce tour ne compte pas
+- Toucher ou embrasser les murs, la station d'Ibrahim ou les vitres pour en tirer une bénédiction : 'Omar dit de la Pierre noire « tu n'es qu'une pierre, tu ne nuis ni ne profites ; si je n'avais vu le Prophète t'embrasser, je ne l'aurais pas fait » (Boukhari 1597, Mouslim 1270)
+- Croire qu'il faut une invocation écrite pour chaque tour
+- Se tenir hors des limites de 'Arafa, ou en partir avant le coucher du soleil
+- Vouloir à tout prix monter sur la colline : tout 'Arafa est un lieu de station (Mouslim 1218)
+- Lancer de grosses pierres ou des chaussures sur les stèles : le Prophète ﷺ a pris de petits cailloux et mis en garde contre l'excès (An-Nasa'i 3057)
+- Passer son temps à filmer au lieu d'invoquer
+- Revenir au péché après le retour : le signe d'un hajj accepté est d'en revenir meilleur
+
+=== medine|Hajj et 'Oumra|Visiter Médine|La mosquée du Prophète ﷺ
+La visite de Médine ne fait pas partie des rites du hajj, mais elle est très recommandée.
+## La mosquée du Prophète ﷺ
+- Une prière y vaut mieux que mille ailleurs, sauf dans la mosquée sacrée (Boukhari 1190, Mouslim 1394)
+- « Entre ma maison et ma chaire se trouve un jardin des jardins du Paradis » (Boukhari 1195, Mouslim 1390)
+## Le saluer
+Devant sa tombe, avec calme et à voix basse :
+ar: السَّلَامُ عَلَيْكَ يَا رَسُولَ اللَّهِ وَرَحْمَةُ اللَّهِ وَبَرَكَاتُهُ
+ph: As-salâmou ʿalayka yâ rasoûla llâhi wa raḥmatou llâhi wa barakâtouh
+Que la paix soit sur toi, ô Messager d'Allah, ainsi que la miséricorde d'Allah et Ses bénédictions. Puis salue Abou Bakr et 'Omar. Les demandes s'adressent à Allah seul.
+## À voir aussi
+- La mosquée de Qouba : y prier vaut une 'oumra (Ibn Majah 1412)
+- Le cimetière d'Al-Baqi' et les martyrs d'Ouhoud : les saluer et invoquer pour eux
+
+=== doua|Vie du musulman|Bien invoquer Allah (la dou'a)|Les moments, les manières et ce qui l'empêche
+« Invoquez-Moi, Je vous répondrai » (40:60). « L'invocation, c'est l'adoration » (Tirmidhi 2969).
+## Comment faire
+- Commence par louer Allah, puis prie sur le Prophète ﷺ (Tirmidhi 3477)
+- Lève les mains, tourne-toi vers la qibla si tu peux
+- Demande avec certitude, insiste, et ne dis pas « si Tu veux » (Boukhari 6339, Mouslim 2679)
+- Ne t'impatiente pas : « On est exaucé tant qu'on ne se hâte pas en disant : j'ai invoqué et je n'ai pas été exaucé » (Boukhari 6340, Mouslim 2735)
+## Les meilleurs moments
+- Le dernier tiers de la nuit (Boukhari 1145, Mouslim 758)
+- En prosternation (Mouslim 482)
+- Entre l'appel à la prière et l'iqama (Abou Dawoud 521)
+- Une heure du vendredi (Boukhari 935, Mouslim 852)
+- Le jeûneur, le voyageur, l'opprimé, le parent pour son enfant (Tirmidhi 1905 et 3598)
+- Pour ton frère absent : un ange dit « amine, et pour toi de même » (Mouslim 2732)
+## Ce qui la retient
+Manger ou gagner de l'illicite (Mouslim 1015), demander un péché, rompre avec sa famille.
+note: Allah répond de trois façons : Il donne, Il garde la récompense pour l'au-delà, ou Il écarte un mal équivalent (Ahmad 11133).
+
+=== udhiya|Vie du musulman|Le sacrifice de l'Aïd (oudhiya)|Le mouton de la Tabaski, étape par étape
+« Accomplis la prière pour ton Seigneur et sacrifie » (108:2). C'est une sounna très appuyée pour celui qui en a les moyens sans se mettre en difficulté.
+## Quand
+- Après la prière de l'Aïd et le sacrifice de l'imam. Celui qui égorge avant la prière n'a fait que de la viande (Boukhari 5545, Mouslim 1961)
+- Le 10, le 11 et le 12 Dhoul-Hijja, de jour, chez les malikites
+- Dès le 1er Dhoul-Hijja, celui qui va sacrifier ne coupe ni cheveux ni ongles jusqu'au sacrifice (Mouslim 1977)
+## Quelle bête
+- Mouton d'un an, chèvre entrée dans sa 2e année, bœuf de 3 ans révolus, chameau de 5 ans révolus
+- Pas de bête borgne, malade, boiteuse ou très maigre (Abou Dawoud 2802, Tirmidhi 1497)
+- Chez les malikites, le mouton est le meilleur choix, et on n'achète pas la bête à plusieurs. Le chef de famille associe les siens à la récompense par l'intention
+## Le geste
+1. Aiguise le couteau loin de la bête, ne l'égorge pas devant une autre, traite-la avec douceur (Mouslim 1955).
+2. Couche-la sur le côté gauche, tournée vers la qibla.
+3. Dis la formule, puis tranche d'un geste vif la gorge et les deux veines du cou, sans détacher la tête.
+ar: بِسْمِ اللَّهِ وَاللَّهُ أَكْبَرُ
+ph: Bismi llâhi wa llâhou akbar
+Au nom d'Allah, Allah est le plus grand (Boukhari 5565, Mouslim 1966).
+## La viande
+« Mangez, conservez et donnez en aumône » (Mouslim 1971). Partage avec ta famille, tes voisins et les pauvres. On ne vend rien de la bête, et on ne paie pas le boucher avec (Boukhari 1717, Mouslim 1317).
+
+=== nikah|Vie du musulman|Le mariage (nikah)|Choisir, conclure, vivre ensemble
+« Et parmi Ses signes, Il a créé de vous des épouses pour que vous viviez en tranquillité avec elles, et Il a mis entre vous affection et bonté » (30:21).
+## Choisir
+- « Que celui qui en a les moyens se marie » ; sinon, qu'il jeûne (Boukhari 5066, Mouslim 1400)
+- On épouse une femme pour sa fortune, sa famille, sa beauté ou sa religion : choisis la religion (Boukhari 5090, Mouslim 1466)
+- La prière de consultation (istikhara) aide à décider (Boukhari 1166)
+## Ce qui rend le mariage valable, chez les malikites
+- Le tuteur (wali) de la femme (Abou Dawoud 2085)
+- L'offre et l'acceptation claires, et l'accord des deux époux. On ne marie pas une femme sans la consulter (Boukhari 5136, Mouslim 1419)
+- La dot (sadaq), qui appartient à l'épouse seule (4:4)
+- Deux témoins justes, au plus tard avant la vie commune
+- L'absence d'empêchement : parenté, allaitement, période d'attente
+## Annoncer
+« Fais un repas, ne serait-ce qu'avec un mouton » (Boukhari 5167, Mouslim 1427). Simple, sans excès ni dette.
+ar: بَارَكَ اللَّهُ لَكَ، وَبَارَكَ عَلَيْكَ، وَجَمَعَ بَيْنَكُمَا فِي خَيْرٍ
+ph: Bâraka llâhou lak, wa bâraka ʿalayk, wa djamaʿa baynakoumâ fî khayr
+Qu'Allah te bénisse, qu'Il répande sur toi Sa bénédiction et vous unisse dans le bien (Abou Dawoud 2130).
+## Vivre ensemble
+- « Le meilleur d'entre vous est le meilleur envers sa famille, et je suis le meilleur envers la mienne » (Tirmidhi 3895)
+- Le mari assure le logement, la nourriture et les vêtements. Chacun se comporte avec bonté (4:19)
+- En cas de conflit, un arbitre de chaque famille (4:35). Le divorce est un dernier recours, avec l'aide d'un imam
+note: Fais aussi enregistrer le mariage à la mairie : cela protège les droits de l'épouse et des enfants.
+
+=== naissance|Vie du musulman|La naissance et le baptême ('aqiqa)|Accueillir un enfant selon la sounna
+## Les premiers jours
+- Louer Allah et remercier, pour une fille comme pour un garçon
+- Beaucoup de savants recommandent l'appel à la prière à son oreille (Abou Dawoud 5105)
+- Frotter son palais avec un peu de datte mâchée et invoquer pour lui (Boukhari 5467, Mouslim 2145). Avec un nouveau-né, demande d'abord l'avis de la sage-femme
+## Le septième jour
+- Donner un beau nom. Les plus aimés d'Allah sont 'Abdoullah et 'Abd ar-Rahman (Mouslim 2132)
+- Sacrifier pour lui ('aqiqa) (Abou Dawoud 2838). Un mouton pour chaque enfant selon l'imam Malik ; deux pour un garçon et un pour une fille selon d'autres savants (Tirmidhi 1513)
+- Raser ses cheveux et donner leur poids d'argent en aumône (Tirmidhi 1519)
+Celui qui n'en a pas les moyens ne commet aucun péché.
+## Élever
+« Chacun de vous est un berger et sera interrogé sur son troupeau » (Boukhari 893, Mouslim 1829). Apprendre la prière à sept ans, avec douceur (Abou Dawoud 495).
+
+=== roqya|Vie du musulman|Se protéger et se soigner par le Coran (roqya)|Ce qui est permis et ce qui ne l'est pas
+Le Prophète ﷺ a permis la roqya « tant qu'il n'y a pas d'association » (Mouslim 2200). On la fait soi-même : c'est Allah qui guérit.
+## Quoi réciter
+- Al-Fatiha (Boukhari 5736, Mouslim 2201)
+- Âyat al-Koursî, sourate 2, verset 255, avant de dormir (Boukhari 2311)
+- Al-Ikhlas, Al-Falaq et An-Nas, trois fois, en soufflant dans ses mains et en les passant sur le corps (Boukhari 5017)
+La main sur l'endroit douloureux, dis « Bismillah » 3 fois, puis 7 fois (Mouslim 2202) :
+ar: أَعُوذُ بِاللَّهِ وَقُدْرَتِهِ مِنْ شَرِّ مَا أَجِدُ وَأُحَاذِرُ
+ph: Aʿoûdhou bi-llâhi wa qoudratihi min charri mâ adjidou wa ouḥâdhir
+Je cherche refuge auprès d'Allah et de Sa puissance contre le mal que je ressens et que je crains.
+## Interdit
+- Consulter un voyant ou un devin : la prière de celui qui l'interroge n'est pas acceptée pendant quarante nuits (Mouslim 2230)
+- Porter des amulettes en leur prêtant un pouvoir (Ahmad 17422)
+- Payer quelqu'un qui promet la guérison ou demande des choses étranges
+note: « Soignez-vous » a dit le Prophète ﷺ (Abou Dawoud 3855). La roqya accompagne le médecin, elle ne le remplace pas.
 
 === coran-adab|Coran|Les bons usages de la lecture|Avant, pendant et après
 ## Mérites
