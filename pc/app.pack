@@ -61,7 +61,7 @@ const IC = {
 };
 const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
 let tT; function dire(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(tT); tT = setTimeout(() => e.classList.remove('on'), 3200); }
-const haut = (t, ret, extra = '') => `<header class="haut">${ret ? `<button class="rond retour" data-a="retour:${ret}" aria-label="Retour">${ic('retour')}</button>` : ''}<h1>${t}</h1>${extra}</header>`;
+const haut = (t, ret, extra = '') => `<header class="haut">${ret ? `<button class="rond retour" data-a="retour:${ret}" aria-label="Retour">${ic('retour')}</button>` : ''}<h1>${t}</h1>${extra || (ret ? '' : `<a class="rond" href="#/menu" aria-label="Tout Noûr">${ic('menu')}</a>`)}</header>`;
 
 /* ---------- temps ---------- */
 const H = d => horaires(d, S.reg.lat, S.reg.lon, S.reg.meth);
@@ -248,7 +248,7 @@ V.lire = () => {
   } else {
     const m = S.marque;
     if (m) o += `<a class="liste ligne" style="margin-bottom:14px" href="#/coran/${m[0]}/${m[1]}"><span style="color:var(--garance)">${ic('marque')}</span><span class="t">Reprendre<small>${BASE.sourates[m[0] - 1][1]}, verset ${m[1] + 1}</small></span>${ic('va')}</a>`;
-    const rv = aRevoir().length; o += `<div class="rang"><a href="#/cherche">${ic('loupe')}Chercher un mot</a><a href="#/khatma">${ic('lire')}Lire en entier</a><a href="#/revision">${ic('coeur')}Par cœur${rv ? ` (${rv})` : ''}</a></div><input type="search" id="rech" placeholder="Nom ou numéro de sourate" value="${esc(q)}" aria-label="Rechercher une sourate"><div class="liste" id="ls" style="margin-top:12px">${listeS(q)}</div>`;
+    const rv = aRevoir().length; o += `<div class="rang"><a href="#/cherche">${ic('loupe')}Chercher un mot</a><a href="#/khatma">${ic('lire')}Lire en entier</a><a href="#/juz">${ic('cal')}Par juz</a><a href="#/favoris">${ic('marque')}Favoris</a><a href="#/revision">${ic('coeur')}Par cœur${rv ? ` (${rv})` : ''}</a></div><input type="search" id="rech" placeholder="Nom ou numéro de sourate" value="${esc(q)}" aria-label="Rechercher une sourate"><div class="liste" id="ls" style="margin-top:12px">${listeS(q)}</div>`;
   }
   return o;
 };
@@ -405,7 +405,7 @@ V.moi = () => {
   <label class="champ"><span>Prière de nuit</span><select data-r="nuits">${opt([[0, 'Pas de réveil'], [2, 'Deux nuits : lundi et jeudi'], [7, 'Toutes les nuits']], R.nuits)}</select></label>
   <label class="champ"><span>Date lunaire</span><select data-r="hdec">${opt([[-1, 'Un jour de moins'], [0, 'Calendrier calculé'], [1, 'Un jour de plus']], R.hdec)}</select></label>
   <label class="champ"><span>Apparence</span><select data-r="theme">${opt([['auto', 'Comme le téléphone'], ['jour', 'Claire'], ['nuit', 'Sombre']], R.theme)}</select></label>
-  <label class="champ"><span>Taille du texte arabe</span><select data-r="taille">${opt([[.9, 'Petite'], [1, 'Normale'], [1.2, 'Grande'], [1.4, 'Très grande']], R.taille)}</select></label>
+  <label class="champ"><span>Taille du texte arabe</span><select data-r="taille">${opt([[.9, 'Petite'], [1, 'Normale'], [1.2, 'Grande'], [1.4, 'Très grande'], [1.7, 'Maximale']], R.taille)}</select></label>
   <button class="ligne" data-a="son" aria-pressed="${R.son}"><span class="t">Son du zikromètre</span><span class="inter"></span></button></div>
   <h2>Ma discipline</h2><div class="liste"><button class="ligne" data-a="dabord" aria-pressed="${R.dabord}"><span class="t">Ma lecture d'abord<small>Les autres leçons s'ouvrent après la lecture du jour. Prières, invocations et zikr restent toujours ouverts.</small></span><span class="inter"></span></button></div><h2>Mes rappels</h2><div class="liste">${inter('priere', 'Les cinq prières', 'À l\'heure de chaque prière')}${inter('lecture', 'La lecture du jour', 'Répété toutes les 40 minutes tant qu\'elle n\'est pas faite')}${inter('matin', 'Invocations', 'Matin, soir et coucher')}${inter('nuit', 'Prière de nuit', 'Au début du dernier tiers')}${inter('jeune', 'Jeûnes et vendredi', 'La veille au soir, et le vendredi matin')}${inter('parole', 'La parole du jour', 'Une parole de réconfort, à la mi-journée')}${inter('mois', 'Programme du mois', 'Au début de chaque mois lunaire')}</div>
   <p style="margin-top:14px">${natif ? `<button class="btn clair large" data-a="test">Tester un rappel</button>` : `${BUREAU || 'Notification' in window ? `<button class="btn clair large" data-a="notifpc">${BUREAU || Notification.permission === 'granted' ? 'Tester un rappel' : 'Activer les rappels ici'}</button>` : ''}<button class="btn clair large" style="margin-top:10px" data-a="ics">Ajouter mes rappels au calendrier</button>`}</p><p class="gris petit" id="etat">${natif ? '' : BUREAU ? 'Les rappels s\'affichent même quand la fenêtre est fermée : Noûr reste près de l\'horloge. Clic droit sur son icône pour la lancer avec Windows ou la quitter.' : 'Ici, les rappels s\'affichent tant que Noûr est ouverte, même réduite. Pour les recevoir aussi quand elle est fermée, ajoute-les à ton calendrier, de nouveau chaque mois pour suivre les horaires.'}</p>
@@ -973,7 +973,7 @@ window.BOITE = (mode, geste) => new Promise((ok, ko) => {
   o.onsuccess = () => { const b = o.result, t = b.transaction('p', mode, { durability: 'strict' }), r = geste(t.objectStore('p')); t.oncomplete = () => { b.close(); ok(r.result); }; t.onabort = t.onerror = () => { b.close(); ko(t.error); }; };
 });
 (async () => {
-  const SCRIPTS = ['ouverture.js', 'contenu.js', 'temps.js', 'chapelet.js', 'app.js', 'pays.js', 'plus.js', 'calendrier.js', 'prier.js', 'qibla.js', 'soutien.js', 'reconfort.js', 'ablutions.js', 'lien.js', 'apropos.js', 'hajj.js'];
+  const SCRIPTS = ['ouverture.js', 'contenu.js', 'temps.js', 'chapelet.js', 'app.js', 'pays.js', 'plus.js', 'calendrier.js', 'prier.js', 'qibla.js', 'soutien.js', 'reconfort.js', 'ablutions.js', 'lien.js', 'apropos.js', 'hajj.js', 'lecteur.js', 'menu.js'];
   const ote = async () => { try { await BOITE('readwrite', s => s.delete('p')); } catch { } }, essais = () => { const [c, n] = (localStorage.getItem('nour_essais') || '').split(':'); return p && +c === p.code ? +n : 0; }, note = n => localStorage.setItem('nour_essais', p.code + ':' + n);
   let p = null; try { p = await BOITE('readonly', s => s.get('p')); p = p ? JSON.parse(p) : null; } catch { p = null; }
   if (!window.Capacitor) p = null; // version PC : mise a jour par sw.js, pas par paquet
@@ -1088,6 +1088,125 @@ Object.assign(A, {
 <script src="demarre.js"></script>
 </body>
 </html>
+'use strict';
+// Lecteur du Coran : page continue, juz, favoris, partage, repetition, vitesse, sens des sourates. Charge apres app.js et plus.js.
+Object.assign(ONG, { juz: 'lire', favoris: 'lire' });
+Object.assign(IC, {
+  etoile: '<path d="m12 3.500 2.600 5.400 5.900.8-4.300 4.100 1.100 5.900L12 16.800l-5.300 2.900 1.100-5.900L3.500 9.700l5.900-.8Z"/>',
+  points: '<circle cx="5" cy="12" r="1.400"/><circle cx="12" cy="12" r="1.400"/><circle cx="19" cy="12" r="1.400"/>',
+  pause: '<path d="M8 5v14M16 5v14"/>', copie: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+  envoi: '<path d="M12 15V3M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>', boucle: '<path d="M4 11a6 6 0 0 1 6-6h9M16 2l3 3-3 3M20 13a6 6 0 0 1-6 6H5M8 22l-3-3 3-3"/>'
+});
+const JUZ = [[1, 1], [2, 142], [2, 253], [3, 93], [4, 24], [4, 148], [5, 82], [6, 111], [7, 88], [8, 41], [9, 93], [11, 6], [12, 53], [15, 1], [17, 1], [18, 75], [21, 1], [23, 1], [25, 21], [27, 56], [29, 46], [33, 31], [36, 28], [39, 32], [41, 47], [46, 1], [51, 31], [58, 1], [67, 1], [78, 1]];
+
+// Sens general, en resume : themes et circonstances connus des tafsirs classiques
+const SENS = {
+  1: "Al-Fatiha ouvre le Coran et se lit dans chaque rak'a. Sa première moitié loue Allah, le Très Miséricordieux, Maître du Jour du jugement. Le verset 5 est le pacte : n'adorer que Lui, ne demander l'aide qu'à Lui. La fin est une demande, la plus importante de toutes : être guidé sur le droit chemin.",
+  2: "La plus longue sourate, révélée surtout à Médine. Elle parle des croyants, des hypocrites et des fils d'Israël, puis fixe des règles : prière, jeûne, hajj, mariage, commerce, dette. Elle contient le verset du Trône (255). Ses deux derniers versets suffisent à celui qui les lit la nuit (Boukhari 5009).",
+  18: "Quatre récits, quatre épreuves : les jeunes de la caverne et la foi, l'homme aux deux jardins et la richesse, Moussa et Al-Khidr et la science, Dhoul-Qarnayn et le pouvoir. Retenir ses dix premiers versets protège du Dajjal (Mouslim 809).",
+  36: "Ya-Sin affirme que Mouhammad ﷺ est un messager, raconte la cité qui rejeta ses envoyés, puis montre les signes d'Allah : la terre morte qui revit, la nuit, le soleil et la lune. Elle finit par la preuve de la résurrection : Celui qui a créé une première fois peut recommencer.",
+  55: "Le Tout Miséricordieux rappelle Ses bienfaits aux humains et aux djinns, avec une question qui revient trente et une fois : lequel des bienfaits de votre Seigneur nierez-vous ? Elle décrit ensuite le Jugement et les jardins du Paradis.",
+  56: "Le Jour du jugement partage les gens en trois groupes : les devanciers, proches d'Allah, les gens de la droite et ceux de la gauche. Elle rappelle que la semence, l'eau et le feu viennent de Lui.",
+  67: "La royauté appartient à Allah, qui a créé la mort et la vie pour éprouver qui agit le mieux. Une sourate de trente versets a intercédé pour un homme jusqu'à ce qu'il soit pardonné : c'est Al-Moulk (Tirmidhi 2891).",
+  78: "Ils s'interrogent sur la grande nouvelle : la résurrection. Allah répond par ce que chacun voit, la terre, les montagnes, le sommeil et la pluie, puis décrit le jour du tri entre le châtiment et la récompense.",
+  87: "Glorifie ton Seigneur, le Très Haut. Elle rappelle que réussit celui qui se purifie, mentionne Allah et prie, et que l'au-delà est meilleur et plus durable que cette vie.",
+  89: "Par l'aube et par dix nuits. Elle cite des peuples puissants qui ont été détruits, corrige l'idée que la richesse serait une preuve d'honneur, et finit par l'appel à l'âme apaisée à entrer au Paradis.",
+  93: "Révélée après une pause de la révélation qui avait peiné le Prophète ﷺ (Boukhari 4950). Allah le console : ton Seigneur ne t'a pas abandonné. En retour : ne maltraite pas l'orphelin, ne repousse pas celui qui demande, et parle des bienfaits d'Allah.",
+  94: "La suite du réconfort. Allah a ouvert la poitrine de Son Prophète ﷺ et allégé son fardeau. La promesse est répétée deux fois : avec la difficulté vient une facilité.",
+  95: "Allah jure par le figuier, l'olivier, le mont Sinaï et La Mecque : Il a créé l'être humain dans la forme la plus parfaite. L'homme peut tomber très bas, sauf celui qui croit et fait le bien.",
+  96: "Ses cinq premiers versets sont les premiers révélés, dans la grotte de Hira (Boukhari 3). Le premier ordre est « Lis », au nom de ton Seigneur. Le dernier est de se prosterner et de se rapprocher de Lui.",
+  97: "Le Coran a commencé à descendre pendant la nuit du Destin, meilleure que mille mois. Les anges y descendent, et elle est paix jusqu'à l'aube.",
+  98: "La preuve claire est venue : un messager qui lit des feuilles purifiées. L'essentiel demandé à tous : adorer Allah avec sincérité, prier et donner la zakat.",
+  99: "La terre tremblera et racontera ce qui a été fait sur elle. Rien ne se perd : celui qui fait le poids d'un atome de bien le verra, et de même pour le mal.",
+  100: "Par les coursiers qui s'élancent au matin. Elle dénonce l'ingratitude de l'homme et son amour excessif des biens, alors que tout ce que cachent les cœurs sera dévoilé.",
+  101: "Le Fracas, un des noms du Jour dernier. Les gens seront comme des papillons éparpillés, et les actes seront pesés : la balance lourde mène à une vie heureuse.",
+  102: "La course à toujours plus distrait jusqu'à la tombe. De sa fortune, l'homme n'a vraiment que ce qu'il a mangé, porté ou donné en aumône (Mouslim 2958). Il sera interrogé sur les bienfaits reçus.",
+  103: "Tout le programme du croyant en trois versets. L'homme est en perte, sauf ceux qui croient, font le bien, s'encouragent à la vérité et à la patience.",
+  104: "Un avertissement à celui qui se moque des autres et médit d'eux, et qui amasse l'argent en croyant qu'il le rendra immortel.",
+  105: "Allah a protégé la Ka'ba de l'armée d'Abraha et de son éléphant. La tradition place cet événement vers l'année de naissance du Prophète ﷺ.",
+  106: "Les Qouraych voyageaient en sécurité et mangeaient à leur faim. La reconnaissance attendue : adorer le Seigneur de cette Maison.",
+  107: "Renier la religion se voit dans les actes : repousser l'orphelin, ne pas encourager à nourrir le pauvre, négliger sa prière, agir pour être vu, refuser le petit service.",
+  108: "La plus courte sourate. Al-Kawthar est un fleuve promis au Prophète ﷺ au Paradis (Mouslim 400). En remerciement : la prière et le sacrifice, pour Allah seul.",
+  109: "La réponse à ceux qui proposaient un compromis dans l'adoration. Le croyant n'adore qu'Allah. Le Prophète ﷺ la récitait avec Al-Ikhlas dans les deux rak'at avant le Soubh (Mouslim 726).",
+  110: "La victoire et l'entrée des gens en foule dans l'islam. Ibn 'Abbas y voyait l'annonce de la fin prochaine de la vie du Prophète ﷺ (Boukhari 4970). Au moment du succès, on loue Allah et on Lui demande pardon.",
+  111: "Abou Lahab, oncle du Prophète ﷺ, le maudit quand il appela les siens à l'islam (Boukhari 4971). Ni la parenté ni la fortune ne sauvent celui qui combat la vérité.",
+  112: "Qui est Allah ? Il est Un, Celui dont tous ont besoin, Il n'a pas engendré et n'a pas été engendré, et nul ne Lui ressemble. Elle équivaut au tiers du Coran (Boukhari 5013).",
+  113: "On demande la protection du Seigneur de l'aube contre le mal venu de l'extérieur : l'obscurité, la sorcellerie et l'envieux.",
+  114: "On demande la protection du Seigneur, du Roi et du Dieu des hommes contre le mal intérieur : les insinuations du diable. Avec Al-Falaq, elle fait partie des versets sans pareils pour se protéger (Mouslim 814)."
+};
+
+const VIT = [1, .75, .5, 1.25];
+const vitesse = () => { son.defaultPlaybackRate = son.playbackRate = S.vit || 1; };
+const favs = () => S.favs || (S.favs = []);
+const cleF = (d, s, i) => s + ':' + (S.recit === 'warsh' ? d.m[i][0] : i + 1);
+const dV = new Map(); // versets affiches, pour la feuille d'options
+
+/* ---------- options d'un verset ---------- */
+const verset0 = verset;
+verset = function (d, s, i, prat) {
+  const h = verset0(d, s, i, prat); if (prat) return h;
+  dV.set(`${s}-${i}`, d);
+  return h.replace(/<\/div><\/article>$/, `<button data-a="optv:${s}-${i}" aria-label="Plus d'options, verset ${i + 1}">${ic(favs().includes(cleF(d, s, i)) ? 'etoile' : 'points')}</button></div></article>`);
+};
+const texteV = (d, s, i) => { const w = S.recit === 'warsh', k = w ? d.m[i] : [i + 1]; return `${(w ? d.w : d.h)[i]}\n\n« ${k.map(x => d.f[x - 1]).join(' ')} »\n\nSourate ${BASE.sourates[s - 1][1]}, verset ${i + 1}${w ? ' (Warsh)' : ''}\nLu dans Noûr : https://nour-coran.app`; };
+const feuilleV = () => { let f = $('#optv'); if (!f) { f = document.createElement('dialog'); f.id = 'optv'; document.body.append(f); f.addEventListener('click', e => { if (e.target === f || e.target.closest('[data-a]')) f.close(); }); } return f; };
+
+async function depuis(n, i0) {
+  const d = await sourate(n); silence(); vitesse(); const nb = S.recit === 'warsh' ? d.w.length : d.h.length, moi = suite = {}; $('#lecteur').hidden = false; let dern = '';
+  if (n !== 1 && n !== 9 && !i0) await jouer([urlAya(1, 1)]);
+  for (let i = i0; i < nb && suite === moi; i++) {
+    $('#lecteur').innerHTML = `<span class="t">${BASE.sourates[n - 1][1]}, verset ${i + 1} sur ${nb}</span><button class="rond" data-a="pause" aria-label="Pause">${ic('pause')}</button><button class="rond" data-a="silence" aria-label="Arrêter">${ic('x')}</button>`;
+    const e = $(`#v${n}-${i}`); e?.classList.add('joue'); e?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    const u = urlsV(d, n, i).filter(x => x !== dern); dern = u[u.length - 1] || dern; const r = u.length ? await jouer(u) : true; e?.classList.remove('joue'); if (r !== true) break;
+  }
+  if (suite === moi) silence();
+}
+Object.assign(A, {
+  toutjouer: n => depuis(+n, 0),
+  depuis: id => { const [s, i] = id.split('-').map(Number); depuis(s, i); },
+  pause: (_, b) => { const p = !son.paused; if (p) son.pause(); else son.play().catch(() => { }); b.innerHTML = ic(p ? 'joue' : 'pause'); b.setAttribute('aria-label', p ? 'Reprendre' : 'Pause'); },
+  repete: async id => { const [s, i] = id.split('-').map(Number), d = await sourate(s); silence(); vitesse(); const e = $('#v' + id), u = urlsV(d, s, i); e?.classList.add('joue'); dire('Le verset est lu sept fois. Répète après le récitateur.'); $('#lecteur').hidden = false; $('#lecteur').innerHTML = `<span class="t">Verset ${i + 1}, sept fois</span><button class="rond" data-a="pause" aria-label="Pause">${ic('pause')}</button><button class="rond" data-a="silence" aria-label="Arrêter">${ic('x')}</button>`; const r = await jouer(Array(7).fill(u).flat()); if (r !== null) silence(); },
+  vit: (_, b) => { S.vit = VIT[(VIT.indexOf(S.vit || 1) + 1) % VIT.length]; garde(); vitesse(); b.textContent = `Vitesse ${String(S.vit).replace('.', ',')}`; },
+  corps: (x, b) => { const T = [.9, 1, 1.2, 1.4, 1.7], i = T.indexOf(S.reg.taille); S.reg.taille = T[Math.max(0, Math.min(T.length - 1, (i < 0 ? 1 : i) + +x))]; garde(); theme(); },
+  page: x => { S.vues.page = x === '1'; garde(); rend(true); },
+  optv: id => {
+    const [s, i] = id.split('-').map(Number), d = dV.get(id); if (!d) return; const f = feuilleV(), o = favs().includes(cleF(d, s, i));
+    const l = (a, c, t) => `<button class="ligne" data-a="${a}:${id}">${ic(c)}<span class="t">${t}</span></button>`;
+    f.innerHTML = `<h2>${BASE.sourates[s - 1][1]}, verset ${i + 1}</h2><p class="gris">${esc((S.recit === 'warsh' ? d.m[i] : [i + 1]).map(x => d.f[x - 1]).join(' '))}</p><div class="liste">${l('ecoute', 'joue', 'Écouter ce verset')}${l('depuis', 'suite' in IC ? 'suite' : 'joue', "Écouter à partir d'ici")}${l('repete', 'boucle', 'Répéter sept fois')}${l('fav', 'etoile', o ? 'Retirer des favoris' : 'Ajouter aux favoris')}${l('marque', 'marque', "Marquer : j'en suis ici")}${l('copiev', 'copie', 'Copier le verset')}${l('partagev', 'envoi', 'Partager le verset')}</div><button class="btn clair large" data-a="rien">Fermer</button>`;
+    f.showModal();
+  }, rien: () => { },
+  fav: id => { const [s, i] = id.split('-').map(Number), k = cleF(dV.get(id), s, i), n = favs().indexOf(k); if (n < 0) favs().unshift(k); else favs().splice(n, 1); garde(); dire(n < 0 ? 'Ajouté à tes favoris.' : 'Retiré de tes favoris.'); rend(true); },
+  copiev: async id => { const [s, i] = id.split('-').map(Number); try { await navigator.clipboard.writeText(texteV(dV.get(id), s, i)); dire('Verset copié.'); } catch { dire("La copie n'est pas possible ici."); } },
+  partagev: async id => { const [s, i] = id.split('-').map(Number), t = texteV(dV.get(id), s, i); try { if (natif) await plug('Share', 'share', { title: 'Noûr', text: t, dialogTitle: 'Partager ce verset' }); else if (navigator.share) await navigator.share({ text: t }); else await A.copiev(id); } catch (e) { if (!/abort|cancel/i.test(e?.name + e?.message)) A.copiev(id); } },
+  aya: async x => { const [s, a] = x.split('-').map(Number); await sourate(s); location.hash = `#/coran/${s}/${indiceLu(s, a - 1)}`; }
+});
+const ecoute0 = A.ecoute; A.ecoute = (...a) => { vitesse(); return ecoute0(...a); };
+
+/* ---------- la sourate ---------- */
+const coran0 = V.coran, apres0 = V.coran.apres;
+V.coran = async n => {
+  n = +n || 1; dV.clear(); const d = await sourate(n), w = S.recit === 'warsh', T = w ? d.w : d.h; let h = await coran0(n);
+  const barre = `<div class="seg"><button data-a="page:0" aria-pressed="${!S.vues.page}">Verset par verset</button><button data-a="page:1" aria-pressed="${!!S.vues.page}">Page continue</button></div>
+  <div class="barrel"><label>Verset <input type="number" id="aller" min="1" max="${T.length}" inputmode="numeric" placeholder="1 à ${T.length}"></label><span class="tailles"><button data-a="corps:-1" aria-label="Texte plus petit">A−</button><button data-a="corps:1" aria-label="Texte plus grand">A+</button></span><button data-a="vit">Vitesse ${String(S.vit || 1).replace('.', ',')}</button></div>
+  ${SENS[n] ? `<details class="sens"><summary>Comprendre cette sourate</summary><p>${esc(SENS[n])}</p><p class="petit">Résumé du sens général. Pour aller plus loin, étudie-la avec un enseignant.</p></details>` : ''}`;
+  const a = h.indexOf('<section class="feuille">'), b = h.lastIndexOf('</section>');
+  if (S.vues.page) {
+    for (let i = 0; i < T.length; i++) dV.set(`${n}-${i}`, d);
+    const bas = n !== 9 && (n !== 1 || w) ? '<p class="ar basmala" lang="ar">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</p>' : '';
+    h = h.slice(0, a).replace(/<div class="seg"><button data-a="opt:trad"[\s\S]*?<\/div>/, '') + barre + `<section class="feuille moushaf">${bas}<p class="ar" lang="ar" dir="rtl" style="font-family:${w ? 'Warsh' : 'Hafs'}">${T.map((t, i) => `<span class="vp" id="v${n}-${i}" role="button" tabindex="0" data-a="optv:${n}-${i}">${esc(t)}<span class="med">${i + 1}</span></span>`).join(' ')}</p></section><p class="gris petit">Touche un verset pour l'écouter, lire son sens ou le partager.</p>` + h.slice(b + 10);
+  } else h = h.slice(0, a) + barre + h.slice(a);
+  return h;
+};
+V.coran.apres = (n, i) => { apres0(n, i); if (i !== undefined) { const e = $(`#v${n}-${i}`); e?.classList.add('vise'); setTimeout(() => e?.classList.remove('vise'), 2400); } };
+document.addEventListener('change', e => { if (e.target.id !== 'aller') return; const v = $$('.verset,.vp'), i = Math.max(1, Math.min(v.length, +e.target.value || 1)) - 1, x = v[i]; x?.scrollIntoView({ block: 'center' }); x?.classList.add('vise'); setTimeout(() => x?.classList.remove('vise'), 2400); });
+document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList?.contains('vp')) { e.preventDefault(); e.target.click(); } });
+
+/* ---------- juz et favoris ---------- */
+V.juz = () => haut('Les 30 juz', '#/lire') + `<p class="gris">Le Coran partagé en trente parts, une par jour du mois. Les versets sont numérotés selon Hafs.</p><div class="liste">${JUZ.map(([s, a], j) => `<button class="ligne" data-a="aya:${s}-${a}"><span class="num">${j + 1}</span><span class="t">Juz ${j + 1}<small>À partir de ${nomV(s, a)}</small></span>${ic('va')}</button>`).join('')}</div>`;
+V.favoris = async () => {
+  const L = []; for (const k of favs()) { const [s, a] = k.split(':').map(Number), d = await sourate(s); L.push(`<button class="ligne" data-a="aya:${s}-${a}"><span class="t">${nomV(s, a)}<small>${esc(d.f[a - 1])}</small></span><span style="color:var(--ocre)">${ic('etoile')}</span></button>`); }
+  return haut('Mes versets favoris', '#/lire') + (L.length ? `<div class="liste">${L.join('')}</div>` : `<p>Garde ici les versets qui te touchent. Pendant la lecture, touche les trois points d'un verset, puis <b>Ajouter aux favoris</b>.</p><a class="btn rouge" href="#/coran/1">Ouvrir le Coran</a>`);
+};
 'use strict';
 // Lien avec la base (Supabase). Rien ne part sans accord, et la pratique religieuse n'est jamais envoyee.
 const VER = { code: 8, nom: '1.7' };
@@ -1269,6 +1388,36 @@ Object.assign(A, { cong: k => { P.ong = k; P.nb = 50; rend(true); }, cplus: () =
 Object.assign(ONG, { communaute: 'moi', concepteur: 'moi', retours: 'moi' });
 setTimeout(() => { if (S.majFaite) { if (S.majFaite === VER.nom) dire(`Noûr ${VER.nom} est installée.`); S.majFaite = null; garde(); } enLigne(); }, 2500);
 {"name": "Noûr, Coran et pratique", "short_name": "Noûr", "lang": "fr", "start_url": "./", "display": "standalone", "background_color": "#F8F0DC", "theme_color": "#F8F0DC", "icons": [{"src": "icones/192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"}, {"src": "icones/512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}]}'use strict';
+// Menu « Tout Noûr » : toutes les branches au meme endroit, et la page Soutenir completee. Charge en dernier.
+Object.assign(ONG, { menu: 'accueil' });
+Object.assign(IC, { menu: '<path d="M4 7h16M4 12h16M4 17h10"/>', cal: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>' });
+const BRANCHES = () => [
+  ['Le Coran', 'lire', [['lecon', "Apprendre à lire, depuis l'alphabet"], ['lire/coran', 'Lire et écouter les 114 sourates'], ['juz', 'Les 30 juz'], ['cherche', 'Chercher un mot'], ['khatma', 'Lire tout le Coran, à ton rythme'], ['revision', 'Apprendre par cœur'], ['favoris', 'Mes versets favoris'], ['savoir/coran-adab', 'Les bons usages de la lecture']]],
+  ['La prière', 'tapis', [['savoir/salat-pas', 'La prière pas à pas'], ['ablutions', 'Les ablutions en images'], ['savoir/apres-priere', 'Après la prière'], ['rattrape', 'Rattraper une prière'], ['savoir/tahajjoud', 'Les prières de nuit'], ['savoir/janaza-priere', 'La prière mortuaire'], ['qibla', 'La qibla']]],
+  ['Zikr et invocations', 'zikr', [['zikr', 'Chapelet électronique'], ['seance/matin', 'Zikr du matin'], ['seance/soir', 'Zikr du soir'], ['seance/coucher', 'Avant de dormir'], ['savoir/doua', 'Bien invoquer Allah'], ['noms', "Les 99 noms d'Allah"]]],
+  ['Jeûne et calendrier', 'cal', [['mois', 'Calendrier musulman et fêtes'], ['savoir/ramadan', 'Le jeûne de Ramadan'], ['savoir/jeune-surerogatoire', 'Jeûnes recommandés et interdits'], ['savoir/qadr', 'La nuit du Destin']]],
+  ['Zakat et aumône', 'don', [['zakat', 'Calculer ma zakat'], ['savoir/zakat', 'Comprendre la zakat'], ['savoir/zakat-fitr', 'Zakat al-fitr'], ['savoir/sadaqa', "L'aumône volontaire"]]],
+  ["Hajj et 'Oumra", 'kaaba', [['hajj', 'Tout le pèlerinage'], ['hajj/oumra', "La 'Oumra guidée, étape par étape"], ['hajj/rite', 'Le hajj guidé, jour par jour'], ['savoir/medine', 'Visiter Médine']]],
+  ['La vie du musulman', 'coeur', [['savoir/nikah', 'Le mariage'], ['savoir/naissance', 'La naissance et le baptême'], ['savoir/udhiya', 'Le sacrifice de la Tabaski'], ['savoir/roqya', 'Se protéger par le Coran'], ['savoir/comportement', 'Le bon comportement'], ['reconfort', "Réconfort dans l'épreuve"]]],
+  ["Foi, prophètes et histoire", 'savoir', [['savoir/piliers', "Les cinq piliers de l'islam"], ['savoir/foi', 'Les six piliers de la foi'], ['savoir/p01', 'Les 25 prophètes, depuis Adam'], ['savoir/s01', 'La vie du Prophète ﷺ'], ['savoir/h01', "L'histoire de l'islam"], ['savoir', 'Toutes les leçons']]],
+  ['Mon espace', 'moi', [['moi', 'Mon profil et mes réglages'], ['communaute', 'La communauté Noûr'], ['avis', 'Donner mon avis'], ['retours', 'Les retours'], ['apropos', "À propos et droits d'auteur"]]]
+];
+V.menu = () => haut('Tout Noûr', '#/accueil') + `<div class="branches">${BRANCHES().map(([t, i, L]) => `<details class="branche" name="branche"><summary><span class="mini">${ic(i)}</span><span class="t">${t}<small>${L.length} rubriques</small></span></summary><div>${L.map(([h, x]) => `<a href="#/${h}">${x}${ic('va')}</a>`).join('')}</div></details>`).join('')}</div>
+  <div class="donbas"><a class="btn rouge large" href="#/soutien">Soutenir Noûr</a><button class="btn clair large" data-a="invite">Partager Noûr</button></div>`;
+A.invite = async () => {
+  const u = 'https://nour-coran.app', text = "As-salâmou ʿalaykoum. Voici Noûr, une application gratuite pour apprendre à lire le Coran, prier et invoquer Allah chaque jour : " + u;
+  try { if (natif) await plug('Share', 'share', { title: 'Noûr', text, dialogTitle: 'Partager Noûr' }); else if (navigator.share) await navigator.share({ text }); else dire(await copie(text) ? 'Message copié. Colle-le où tu veux.' : u); }
+  catch (e) { if (!/abort|cancel/i.test(e?.name + e?.message)) dire(await copie(text) ? 'Message copié. Colle-le où tu veux.' : u); }
+};
+const menu_accueil0 = V.accueil, menu_accApres = V.accueil.apres;
+V.accueil = (...a) => menu_accueil0(...a).replace('<section class="tete leppi">', `<section class="tete leppi"><a class="menub" href="#/menu" aria-label="Tout Noûr">${ic('menu')}<span>Menu</span></a>`);
+V.accueil.apres = menu_accApres;
+const menu_soutien0 = V.soutien, menu_soutApres = V.soutien.apres;
+V.soutien = (...a) => menu_soutien0(...a).replace('<h2>Faire scanner</h2>', `<h2>À quoi sert ton soutien</h2><div class="sert"><p>${ic('savoir')}<span><b>Garder Noûr en ligne</b>L'adresse nour-coran.app se paie chaque année.</span></p><p>${ic('lire')}<span><b>L'enrichir</b>De nouvelles leçons, des illustrations faites par de vrais dessinateurs.</span></p><p>${ic('coeur')}<span><b>La laisser gratuite</b>Sans publicité, avec tout ouvert à tous.</span></p></div><h2>Faire scanner</h2>`)
+  + `<h2>Aider sans argent</h2><div class="liste"><button class="ligne" data-a="invite">${ic('envoi')}<span class="t">Partager Noûr<small>« Celui qui guide vers un bien a la même récompense que celui qui le fait » (Mouslim 1893)</small></span></button><a class="ligne" href="#/avis">${ic('ok')}<span class="t">Donner mon avis<small>Dis ce qui manque ou ce qui te gêne</small></span></a></div>`;
+if (menu_soutApres) V.soutien.apres = menu_soutApres;
+const menu_lire = V.lire, menu_lireA = V.lire.apres; V.lire = x => { if (x === 'coran' && !P.vue) P.vue = 'coran'; return menu_lire(); }; if (menu_lireA) V.lire.apres = menu_lireA;
+'use strict';
 // Ouverture : l'etoile a huit branches se trace en or, puis la calligraphie s'illumine de droite a gauche. Un appui la passe.
 (() => {
   try { if (sessionStorage.getItem('nour_ouv')) return; sessionStorage.setItem('nour_ouv', 1); } catch { return; }
@@ -2023,6 +2172,22 @@ body:not([data-v=accueil]) main{zoom:1.42}
 #lecteur,#toast{left:calc(50% + 130px);zoom:1.15}
 }@media(min-width:960px) and (max-width:1160px){[data-v=accueil] main{padding-left:392px;padding-right:24px}[data-v=accueil] .tete{width:350px}[data-v=accueil] .heures{width:310px}}
 @media(min-width:960px) and (max-height:640px){[data-v=accueil] .prochaine{padding:52px 0 14px;margin-top:4px}[data-v=accueil] .prochaine .h{font-size:50px}[data-v=accueil] .heures{bottom:12px;row-gap:2px;padding:8px 6px}}
+
+/* Lecteur : page continue, options d'un verset, sens */
+.barrel{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 14px}.barrel label{flex:1;min-width:150px;display:flex;align-items:center;gap:8px;font-size:15px;color:var(--gris)}.barrel input{flex:1;min-width:0;width:80px;min-height:44px}
+.barrel button{min-height:44px;padding:0 14px;border-radius:12px;background:var(--carte);font-size:15px;font-variant-numeric:tabular-nums}.tailles{display:inline-flex;gap:4px}
+.sens{background:var(--carte);border-radius:14px;padding:0 16px;margin:0 0 6px}.sens summary{min-height:52px;display:flex;align-items:center;cursor:pointer;font-weight:600;list-style:none}.sens summary::after{content:"+";margin-left:auto;font-size:24px;font-weight:400;color:var(--ocre)}.sens[open] summary::after{content:"−"}.sens p{margin:0 0 12px;line-height:1.6}.sens .petit{color:var(--gris)}
+.moushaf .ar:not(.basmala){color:var(--page-encre);font-size:calc(30px*var(--taille));line-height:2.25;text-align:justify;text-align-last:center}
+.vp{cursor:pointer;border-radius:8px;transition:background .25s;-webkit-box-decoration-break:clone;box-decoration-break:clone}.vp:hover{background:color-mix(in srgb,var(--ocre) 14%,transparent)}.vp.joue,.vp.vise{background:color-mix(in srgb,var(--ocre) 30%,transparent)}.verset.vise{background:color-mix(in srgb,var(--ocre) 18%,transparent);border-radius:6px}
+#optv{border:0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));margin:auto auto 0;width:min(560px,100%);max-width:100%;max-height:86vh;overflow:auto;border-radius:22px 22px 0 0;background:var(--fond);color:var(--encre)}#optv[open]{animation:monte .24s cubic-bezier(.2,.8,.3,1)}#optv::backdrop{background:#04140ecc}#optv h2{margin:0 0 6px}#optv .liste{margin:14px 0}#optv .ligne svg{color:var(--lien)}
+@keyframes monte{from{transform:translateY(40px);opacity:0}}@media(min-width:960px){#optv{margin:auto;border-radius:22px}}@media(prefers-reduced-motion:reduce){#optv[open]{animation:none}}
+
+/* Menu Tout Nour et page Soutenir */
+.menub{position:absolute!important;right:20px;top:calc(18px + var(--safe-area-inset-top,env(safe-area-inset-top)));z-index:2!important;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:22px;color:#fff;background:#ffffff1f;font-size:15px}
+.branches{display:grid;gap:10px}.branche{background:var(--carte);border-radius:16px;overflow:hidden}.branche summary{display:flex;align-items:center;gap:14px;min-height:66px;padding:8px 16px;cursor:pointer;list-style:none;font-weight:600}.branche summary::-webkit-details-marker{display:none}.branche summary .t{flex:1}.branche summary small{display:block;font-weight:400;font-size:14px;color:var(--gris)}.branche summary::after{content:"";width:9px;height:9px;border:solid var(--ocre);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .2s;margin:-4px 4px 0 0}.branche[open] summary::after{transform:rotate(-135deg);margin-top:4px}
+.branche>div{padding:0 16px 10px 60px}.branche>div a{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;border-top:1px solid var(--trait)}.branche>div svg{width:18px;color:var(--ocre);flex:none}
+.donbas{display:grid;gap:10px;margin:18px 0}.sert{display:grid;gap:14px;margin-bottom:8px}.sert p{display:flex;gap:14px;margin:0;line-height:1.5}.sert svg{flex:none;color:var(--ocre);margin-top:2px}.sert b{display:block}
+@media(min-width:960px){.branches{grid-template-columns:1fr 1fr;align-items:start}.donbas{grid-template-columns:1fr 1fr}}
 // Horaires de priere, calendrier lunaire, qibla. Fonctions pures, testables avec Node.
 const RAD = Math.PI / 180;
 const METHODES = {
