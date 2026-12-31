@@ -22,7 +22,7 @@ Object.assign(A, {
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const natif = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
 // Ordinateur : souris, pas de boussole ni de vibration
-const PC = !natif && matchMedia('(pointer:fine)').matches, BUREAU = !natif && !!window.chrome?.webview, seule = BUREAU || matchMedia('(display-mode:standalone)').matches;
+const PC = !natif && matchMedia('(pointer:fine)').matches, BUREAU = !natif && !!window.chrome?.webview, seule = BUREAU || navigator.standalone === true || matchMedia('(display-mode:standalone)').matches, IOS = !natif && (/iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const surPC = h => natif ? h : h.replace(/(dans|sur) (le|ton) téléphone/g, 'sur cet appareil').replace(/du téléphone/g, 'de l\'appareil').replace('Comme le téléphone', 'Comme l\'appareil');
 const plug = (p, m, o = {}) => Capacitor.nativePromise(p, m, o);
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -120,9 +120,9 @@ function terminer(i) {
 }
 
 /* ---------- audio ---------- */
-const EXT = 'ogg';
+const EXT = 'ogg', LOCAL = natif || !!new Audio().canPlayType('audio/ogg; codecs=opus'); // sans Opus (iPhone avant iOS 18.4) : versets en ligne
 const son = new Audio(); let jeton = 0, suite = null;
-const urlAya = (s, a, R = S.recit) => { const f = `${String(s).padStart(3, '0')}${String(a).padStart(3, '0')}.mp3`; return s === 1 || s >= 78 ? `audio/${R}/${f.slice(0, 6)}.${EXT}` : `https://everyayah.com/data/${R === 'hafs' ? 'Husary_64kbps' : 'warsh/warsh_yassin_al_jazaery_64kbps'}/${f}`; };
+const urlAya = (s, a, R = S.recit) => { const f = `${String(s).padStart(3, '0')}${String(a).padStart(3, '0')}.mp3`; return LOCAL && (s === 1 || s >= 78) ? `audio/${R}/${f.slice(0, 6)}.${EXT}` : `https://everyayah.com/data/${R === 'hafs' ? 'Husary_64kbps' : 'warsh/warsh_yassin_al_jazaery_64kbps'}/${f}`; };
 function jouer(urls, pas) { // joue une liste a la suite ; renvoie true si tout a ete entendu
   const j = ++jeton; son.pause();
   return new Promise(async fin => {
@@ -131,7 +131,7 @@ function jouer(urls, pas) { // joue une liste a la suite ; renvoie true si tout 
       pas?.(n++);
       const ok = await new Promise(r => { son.onended = () => r(true); son.onerror = () => r(false); son.onpause = () => { if (j !== jeton) r(false); }; son.src = u; son.play().catch(() => r(false)); });
       if (j !== jeton) return fin(null);
-      if (!ok) { dire(navigator.onLine === false ? 'Cette récitation demande internet.' : 'Audio indisponible pour le moment.'); return fin(false); }
+      if (!ok) { dire(!LOCAL && u.startsWith('audio/') ? 'Mets à jour ton iPhone pour entendre cette voix (iOS 18.4 ou plus récent).' : navigator.onLine === false ? 'Cette récitation demande internet.' : 'Audio indisponible pour le moment.'); return fin(false); }
     }
     fin(true);
   });
@@ -430,7 +430,7 @@ const optVilles = () => `${S.reg.lieu ? '' : '<option value="" selected>Choisir 
 const blocLieu = e => `<button class="ligne" data-a="gps"><span class="t">${S.reg.gps ? `Tu es ${S.reg.ville === 'ta position' ? 'localisé par le GPS' : 'à ' + esc(S.reg.ville)}` : e === 'refus' ? 'Activer ma position' : S.reg.lieu ? 'Utiliser ma position' : 'Recherche de ta position…'}<small>${S.reg.gps ? 'Horaires et qibla réglés pour cet endroit.' : e === 'refus' ? 'Le GPS n\'a pas répondu. Réessaie, ou choisis ta ville.' : 'Pour des horaires et une qibla justes. Elle reste dans le téléphone.'}</small></span>${ic(S.reg.gps ? 'ok' : 'va')}</button><label class="champ"><span>Ou ma ville</span><select data-r="ville">${optVilles()}</select></label>`;
 const majLieu = e => { if ($('#lieu')) $('#lieu').innerHTML = blocLieu(e); };
 const choixStyle = () => `<div class="styles">${[['femme', 'Femme'], ['homme', 'Homme'], ['fille', 'Fille'], ['garcon', 'Garçon']].map(([k, t]) => `<button data-a="style:${k}" aria-pressed="${!!S.reg.style && qui() === k}"><span>${t}</span></button>`).join('')}</div>`;
-V.debut = () => `<section class="tete leppi" style="padding-bottom:40px"><p class="ar" style="text-align:center;font-size:34px;color:#fff;margin:20px 0 0" lang="ar">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</p><img src="icones/logo.svg" alt="Noûr" width="132" height="132" style="display:block;margin:4px auto"><p style="text-align:center;margin:8px 0 0">Apprendre le Coran et garder sa pratique, un jour après l'autre.</p></section>
+V.debut = () => `${IOS && !seule ? blocPC() : ''}<section class="tete leppi" style="padding-bottom:40px"><p class="ar" style="text-align:center;font-size:34px;color:#fff;margin:20px 0 0" lang="ar">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</p><img src="icones/logo.svg" alt="Noûr" width="132" height="132" style="display:block;margin:4px auto"><p style="text-align:center;margin:8px 0 0">Apprendre le Coran et garder sa pratique, un jour après l'autre.</p></section>
   <h2>Ton profil</h2>${profil()}<div class="liste" style="margin-top:12px">${champLangue()}</div><p class="gris petit" id="ilang">${infoLangue()}</p><h2>Choisis ton style</h2>${choixStyle()}<h2>Quelle lecture du Coran ?</h2>${choixLect()}<h2>Pour commencer</h2><div class="liste"><div id="lieu">${blocLieu()}</div>
   <label class="champ"><span>À quelle heure veux-tu lire chaque jour ?</span><input type="time" data-r="heure" value="${S.reg.heure}"></label><label class="champ"><span>À quelle heure te couches-tu ?</span><input type="time" data-r="coucher" value="${S.reg.coucher}"></label></div>
   <p class="gris" style="margin:16px 0">Une leçon par jour, dix minutes. Tant qu'elle n'est pas faite, l'application te relance.</p><button class="btn rouge large" data-a="debut">Commencer</button>`;
@@ -461,14 +461,14 @@ function rappels(jours) {
 }
 // Sur ordinateur : rappels tant que l'application est ouverte
 let filePC = [], hPC = 0;
-const montre = r => { if (BUREAU) { chrome.webview.postMessage(JSON.stringify({ rappel: [r.title, r.body, r.route] })); return true; } try { const n = new Notification(r.title, { body: r.body, icon: 'icones/192.png', tag: r.title }); n.onclick = () => { focus(); location.hash = r.route; n.close(); }; return true; } catch { return false; } };
+const montre = r => { if (BUREAU) { chrome.webview.postMessage(JSON.stringify({ rappel: [r.title, r.body, r.route] })); return true; } try { const n = new Notification(r.title, { body: r.body, icon: 'icones/192.png', tag: r.title }); n.onclick = () => { focus(); location.hash = r.route; n.close(); }; return true; } catch { navigator.serviceWorker?.ready.then(w => w.showNotification(r.title, { body: r.body, icon: '192.png', tag: r.title })).catch(() => { }); return true; } };
 const tickPC = () => {
   if (natif || !S.pret || !BUREAU && (!('Notification' in window) || Notification.permission !== 'granted')) return;
   const t = Date.now(); filePC.filter(r => r.at <= t && r.at > t - 6e5 && !(luAuj() && r.route === '#/lecon')).forEach(montre);
   filePC = rappels(2); hPC = t;
 };
 if (!natif) setInterval(tickPC, 20000);
-const blocPC = () => BUREAU ? '' : PC && /Windows/.test(navigator.userAgent) ? `<section class="maj"><b>Noûr pour Windows</b><span>Un vrai logiciel à installer : son icône, sa fenêtre, et les rappels même quand elle est fermée.</span><a class="btn rouge" href="https://nour-coran.app/pc/Nour-Installation.exe" download>Télécharger le logiciel</a></section>` : window.INSTALLE && !seule ? `<section class="maj"><b>Noûr sur ton bureau</b><span>Installe Noûr sur cet ordinateur : son icône, sa fenêtre, et la lecture sans internet.</span><button class="btn rouge" data-a="installe">Installer</button></section>` : '';
+const blocPC = () => BUREAU ? '' : IOS ? (seule ? '' : `<section class="maj"><b>Noûr sur ton iPhone</b><span>Dans Safari, touche <b>Partager</b>, puis <b>Sur l'écran d'accueil</b>. Ouvre ensuite Noûr depuis son icône : ta progression y sera gardée à part de Safari.</span></section>`) : PC && /Windows/.test(navigator.userAgent) ? `<section class="maj"><b>Noûr pour Windows</b><span>Un vrai logiciel à installer : son icône, sa fenêtre, et les rappels même quand elle est fermée.</span><a class="btn rouge" href="https://nour-coran.app/pc/Nour-Installation.exe" download>Télécharger le logiciel</a></section>` : window.INSTALLE && !seule ? `<section class="maj"><b>Noûr sur ton bureau</b><span>Installe Noûr sur cet ordinateur : son icône, sa fenêtre, et la lecture sans internet.</span><button class="btn rouge" data-a="installe">Installer</button></section>` : '';
 addEventListener('installable', () => { if (BASE && /^#\/(accueil|moi)?$/.test(location.hash || '#/')) rend(true); });
 let tP; const planifier = () => { if (!natif) return tickPC(); if (natif && S.pret) { clearTimeout(tP); tP = setTimeout(async () => { await programme(); compteRap(); }, 500); } };
 const compteRap = () => { if (natif && $('#etat')) plug('LocalNotifications', 'getPending').then(r => { const n = r.notifications.length; if ($('#etat') && n > 5) $('#etat').textContent = `${n} rappels programmés pour les jours à venir.`; }).catch(() => { }); };
@@ -484,7 +484,8 @@ async function programme() {
 function calendrier() {
   const f = d => d.toISOString().replace(/[-:]|\.\d+/g, ''), e = t => t.replace(/([,;\\])/g, '\\$1'), l = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Nour//FR'];
   rappels(31).filter(r => !/pas encore|suffisent|laisse pas|Dernier rappel|Ouvre Noûr/.test(r.title)).forEach(r => l.push('BEGIN:VEVENT', `UID:${f(r.at)}-${r.id}@nour`, `DTSTAMP:${f(new Date())}`, `DTSTART:${f(r.at)}`, `DTEND:${f(dansMin(r.at, 10))}`, `SUMMARY:${e(r.title)}`, `DESCRIPTION:${e(r.body)}`, 'TRANSP:TRANSPARENT', 'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:PT0M', `DESCRIPTION:${e(r.title)}`, 'END:VALARM', 'END:VEVENT'));
-  l.push('END:VCALENDAR'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([l.join('\r\n')], { type: 'text/calendar' })); a.download = 'nour-rappels.ics'; a.click();
+  l.push('END:VCALENDAR'); if (IOS && navigator.canShare) { const fi = new File([l.join('\r\n')], 'nour-rappels.ics', { type: 'text/calendar' }); if (navigator.canShare({ files: [fi] })) { navigator.share({ files: [fi] }).catch(() => { }); return; } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([l.join('\r\n')], { type: 'text/calendar' })); a.download = 'nour-rappels.ics'; a.click();
 }
 
 /* ---------- actions ---------- */
@@ -1076,7 +1077,7 @@ Object.assign(A, {
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Noûr">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icones/180.png">
+<link rel="apple-touch-icon" href="180.png">
 <link rel="icon" href="icones/192.png">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -1103,14 +1104,96 @@ const JUZ = [[1, 1], [2, 142], [2, 253], [3, 93], [4, 24], [4, 148], [5, 82], [6
 const SENS = {
   1: "Al-Fatiha ouvre le Coran et se lit dans chaque rak'a. Sa première moitié loue Allah, le Très Miséricordieux, Maître du Jour du jugement. Le verset 5 est le pacte : n'adorer que Lui, ne demander l'aide qu'à Lui. La fin est une demande, la plus importante de toutes : être guidé sur le droit chemin.",
   2: "La plus longue sourate, révélée surtout à Médine. Elle parle des croyants, des hypocrites et des fils d'Israël, puis fixe des règles : prière, jeûne, hajj, mariage, commerce, dette. Elle contient le verset du Trône (255). Ses deux derniers versets suffisent à celui qui les lit la nuit (Boukhari 5009).",
+  3: "Allah est Un et le Coran confirme les livres précédents. La sourate raconte la famille de 'Imran, Maryam et la naissance de 'Issa, puis tire les leçons de la bataille d'Ouhoud : patience, obéissance et confiance en Allah.",
+  4: "Une sourate de droits : ceux des femmes, des orphelins, des héritiers et des époux. Elle ordonne la justice, même contre soi-même, et met en garde contre les hypocrites.",
+  5: "Respecter ses engagements. Elle fixe le licite et l'interdit dans la nourriture, les ablutions, la justice, l'interdiction du vin et du jeu. Elle finit par la table servie demandée par les disciples de 'Issa.",
+  6: "Le tawhid démontré par la création. Ibrahim observe l'étoile, la lune et le soleil, puis se tourne vers Celui qui les a créés. Les versets 151 à 153 résument les grands commandements.",
+  7: "L'histoire d'Adam et d'Iblis, puis celle de Nouh, Houd, Salih, Lout, Chou'ayb et Moussa face à leurs peuples. Al-A'raf est un lieu élevé entre le Paradis et l'Enfer.",
+  8: "Révélée après la bataille de Badr. La victoire vient d'Allah, pas du nombre. Elle règle le partage du butin et appelle à l'union, à l'obéissance et au respect des pactes.",
+  9: "La seule sourate sans basmala au début. Elle traite des pactes rompus et de l'expédition de Tabouk, dévoile les hypocrites et ouvre la porte du repentir, comme pour les trois compagnons restés en arrière.",
+  10: "La révélation est vraie et Allah seul dirige la création. Le peuple de Younous est cité en exemple : il a cru à temps, et le châtiment a été écarté de lui.",
+  11: "Les récits de Nouh, Houd, Salih, Ibrahim, Lout, Chou'ayb et Moussa pour affermir le cœur du Prophète ﷺ. L'ordre central : rester droit comme cela a été commandé.",
+  12: "Le récit complet de Youssouf : la jalousie de ses frères, le puits, la tentation, la prison, puis le pouvoir et le pardon. Celui qui craint Allah et patiente ne perd pas sa récompense.",
+  13: "Le tonnerre glorifie Allah. La vérité reste comme l'eau utile à la terre, le faux part comme l'écume. C'est par le rappel d'Allah que les cœurs s'apaisent (13:28).",
+  14: "Faire sortir les gens des ténèbres vers la lumière. La reconnaissance attire davantage de bienfaits (14:7). La bonne parole est comme un bon arbre. Elle contient l'invocation d'Ibrahim pour La Mecque et sa descendance.",
+  15: "Allah garde Lui-même le Coran (15:9). La sourate rappelle la création d'Adam, le refus d'Iblis et la fin des gens d'Al-Hijr. Elle demande d'adorer Allah jusqu'à la mort.",
+  16: "La sourate des bienfaits : bétail, pluie, mer, étoiles, lait et miel des abeilles. Elle ordonne la justice, la bienfaisance et l'aide aux proches (16:90), et d'appeler à Allah avec sagesse.",
+  17: "Elle s'ouvre sur le voyage nocturne vers Jérusalem. Elle réunit des commandements essentiels : adorer Allah seul, honorer ses parents, éviter le gaspillage, la fornication, le meurtre et l'orgueil.",
   18: "Quatre récits, quatre épreuves : les jeunes de la caverne et la foi, l'homme aux deux jardins et la richesse, Moussa et Al-Khidr et la science, Dhoul-Qarnayn et le pouvoir. Retenir ses dix premiers versets protège du Dajjal (Mouslim 809).",
+  19: "La miséricorde d'Allah envers Ses serviteurs : Zakariyya et son fils Yahya, puis Maryam et la naissance miraculeuse de 'Issa. Allah n'a pas d'enfant, tous viendront à Lui en serviteurs.",
+  20: "Le Coran n'est pas descendu pour rendre malheureux. Elle raconte longuement Moussa : le buisson, Pharaon, les magiciens et le veau d'or, puis la faute et le repentir d'Adam.",
+  21: "Le jour des comptes approche. Elle rassemble les épreuves de nombreux prophètes et leurs invocations exaucées, dont celle de Younous dans le ventre du poisson (21:87). Le Prophète ﷺ est une miséricorde pour l'univers.",
+  22: "Elle commence par le tremblement de l'Heure, puis rappelle l'appel d'Ibrahim au pèlerinage et le sens du sacrifice : ce n'est pas la viande qui atteint Allah, c'est la piété (22:37).",
+  23: "Les croyants qui réussissent : humbles dans la prière, loin des paroles vaines, généreux, chastes et fidèles à leurs engagements. Elle décrit aussi la formation de l'enfant dans le ventre de sa mère.",
+  24: "Une sourate de pudeur et de protection des familles : gravité de l'accusation sans preuve, innocence de 'Aïcha, demander la permission avant d'entrer, baisser le regard. Elle contient le verset de la Lumière (24:35), dont l'image rejoint le nom de Noûr.",
+  25: "Le Coran distingue le vrai du faux. Elle répond aux moqueries contre le Prophète ﷺ et finit par le portrait des serviteurs du Tout Miséricordieux : humilité, prière de nuit, juste dépense, repentir.",
+  26: "Sept récits de prophètes, avec le même appel : craignez Allah et obéissez-moi. Elle distingue le Coran de la poésie, et les poètes croyants des autres.",
+  27: "Soulayman comprend le langage des oiseaux et des fourmis, et la reine de Saba finit par se soumettre à Allah. Le pouvoir est une épreuve : être reconnaissant ou ingrat.",
+  28: "L'enfance de Moussa, sa fuite à Madyan, son mariage et sa mission. Puis Qaroun, englouti avec ses trésors. La demeure dernière est pour ceux qui ne cherchent ni l'orgueil ni la corruption.",
+  29: "Dire « nous croyons » ne suffit pas : la foi est éprouvée. Prendre un protecteur en dehors d'Allah, c'est s'abriter dans une toile d'araignée. La prière éloigne de la turpitude (29:45).",
+  30: "Elle annonce la victoire future des Byzantins après leur défaite. Elle invite à voir les signes d'Allah : les couples et l'affection entre époux, la diversité des langues et des couleurs, le sommeil, la pluie.",
+  31: "Les conseils de Louqman à son fils : n'associe rien à Allah, honore tes parents, prie, ordonne le bien, sois patient, marche sans orgueil et baisse la voix.",
+  32: "Le Coran vient du Seigneur de l'univers, qui a créé l'homme d'argile. Les croyants quittent leurs lits la nuit pour invoquer leur Seigneur. Le Prophète ﷺ la lisait au Soubh du vendredi (Boukhari 891).",
+  33: "La bataille du Fossé, où les coalisés furent repoussés. Elle traite de la famille du Prophète ﷺ, le donne en beau modèle (33:21) et ordonne de prier sur lui (33:56).",
+  34: "Dawoud et Soulayman ont remercié pour leurs bienfaits, le peuple de Saba a été ingrat et a perdu ses jardins. Ni les biens ni les enfants ne rapprochent d'Allah sans la foi et les bonnes œuvres.",
+  35: "Allah est le Créateur des cieux et des anges. Les hommes ont besoin de Lui, Lui n'a besoin de personne. Parmi Ses serviteurs, ce sont les savants qui Le craignent vraiment (35:28).",
   36: "Ya-Sin affirme que Mouhammad ﷺ est un messager, raconte la cité qui rejeta ses envoyés, puis montre les signes d'Allah : la terre morte qui revit, la nuit, le soleil et la lune. Elle finit par la preuve de la résurrection : Celui qui a créé une première fois peut recommencer.",
+  37: "Les anges en rangs glorifient Allah. Elle raconte plusieurs prophètes, surtout Ibrahim prêt à sacrifier son fils, et la rançon envoyée par Allah : c'est l'origine du sacrifice de la Tabaski.",
+  38: "La patience de Dawoud, de Soulayman et d'Ayyoub, tous revenus vers Allah. Elle rappelle ensuite l'orgueil d'Iblis, qui refusa de se prosterner devant Adam.",
+  39: "Adorer Allah avec une foi sincère. Ne désespérez pas de la miséricorde d'Allah, car Il pardonne tous les péchés à celui qui se repent (39:53). Elle finit par les groupes conduits vers l'Enfer ou le Paradis.",
+  40: "Allah pardonne le péché et accepte le repentir. Un croyant de la famille de Pharaon, qui cachait sa foi, défend Moussa avec courage. Invoquez-Moi, Je vous répondrai (40:60).",
+  41: "Un Livre aux versets détaillés. Le Jour dernier, l'ouïe, les yeux et la peau témoigneront. Ceux qui disent « notre Seigneur est Allah » et restent droits reçoivent l'annonce des anges. Repousse le mal par ce qui est meilleur.",
+  42: "La même religion a été recommandée à Nouh, Ibrahim, Moussa et 'Issa. Les croyants se consultent dans leurs affaires. Rien ne ressemble à Allah (42:11).",
+  43: "Ne pas juger la vérité à la richesse : les ornements de ce monde ne sont qu'une jouissance passagère. Elle répond à ceux qui attribuent des filles à Allah et rappelle que 'Issa est un serviteur.",
+  44: "Le Coran a été révélé pendant une nuit bénie. Elle avertit d'une fumée qui couvrira les gens, rappelle la fin de Pharaon et oppose la nourriture des coupables aux jardins des pieux.",
+  45: "Des signes dans les cieux, la terre, la création, la nuit et la pluie. Celui qui prend sa passion pour divinité s'égare. Ce Jour-là, chaque communauté sera agenouillée et appelée vers son livre.",
+  46: "La bonté envers les parents et le souvenir de la fatigue de la mère. La fin du peuple de 'Ad dans les dunes. Un groupe de djinns écoute le Coran et part avertir les siens.",
+  47: "Croire en ce qui a été révélé à Mouhammad ﷺ apaise et répare. Elle parle du combat, critique ceux qui reculent, et demande : ne méditent-ils pas sur le Coran ?",
+  48: "Révélée au retour de Houdaybiya. Le traité, vécu comme un recul, était une victoire éclatante. Allah a agréé ceux qui prêtèrent serment sous l'arbre et a fait descendre la sérénité dans leurs cœurs.",
+  49: "La sourate des bonnes manières : vérifier les nouvelles, réconcilier les croyants, ne pas se moquer, ne pas soupçonner, espionner ni médire. Le plus noble auprès d'Allah est le plus pieux (49:13).",
+  50: "Allah est plus proche de l'homme que sa veine jugulaire (50:16). Deux anges notent ses paroles. Elle rappelle l'agonie, le Rassemblement et la résurrection, aussi facile pour Lui que faire revivre la terre.",
+  51: "La promesse est vraie. Les pieux dormaient peu la nuit et donnaient au mendiant et au démuni. Les djinns et les hommes n'ont été créés que pour adorer Allah (51:56).",
+  52: "Par le mont Tour, le châtiment arrivera. Les pieux seront dans les jardins, réunis à leurs descendants croyants. Des questions serrées s'adressent aux négateurs : ont-ils été créés à partir de rien ?",
+  53: "Le Prophète ﷺ ne parle pas sous l'effet de la passion : c'est une révélation. Elle évoque ce qu'il a vu lors de l'ascension et rejette les idoles. L'homme n'obtient que le fruit de ses efforts (53:39).",
+  54: "La lune s'est fendue et ils se sont détournés. Les peuples de Nouh, 'Ad, Thamoud, Lout et Pharaon ont suivi le même chemin. Un verset revient : Nous avons rendu le Coran facile pour le rappel.",
   55: "Le Tout Miséricordieux rappelle Ses bienfaits aux humains et aux djinns, avec une question qui revient trente et une fois : lequel des bienfaits de votre Seigneur nierez-vous ? Elle décrit ensuite le Jugement et les jardins du Paradis.",
   56: "Le Jour du jugement partage les gens en trois groupes : les devanciers, proches d'Allah, les gens de la droite et ceux de la gauche. Elle rappelle que la semence, l'eau et le feu viennent de Lui.",
+  57: "Tout ce qui est dans les cieux et la terre glorifie Allah, le Premier et le Dernier. Elle appelle à donner, et compare cette vie à une végétation qui jaunit. Rien n'arrive sans avoir été écrit.",
+  58: "Allah a entendu la femme qui se plaignait de son mari, et a aboli une formule injuste de répudiation. Elle règle aussi les conversations secrètes et les manières dans les assemblées.",
+  59: "L'expulsion des Banou Nadir de Médine et le partage de leurs biens. Elle loue les Ansar, qui préféraient les autres à eux-mêmes. Elle finit par plusieurs des plus beaux noms d'Allah.",
+  60: "Ne pas prendre pour alliés ceux qui combattent la foi, mais être bon et juste envers ceux qui ne vous ont pas combattus (60:8). Elle parle aussi des femmes croyantes émigrées et de leur engagement.",
+  61: "Pourquoi dites-vous ce que vous ne faites pas ? 'Issa annonce un messager après lui, nommé Ahmad. Le meilleur commerce : croire et lutter avec ses biens et sa personne.",
+  62: "Un messager est venu enseigner et purifier. Porter un livre sans l'appliquer ne sert à rien. À l'appel de la prière du vendredi, on laisse le commerce et on se hâte vers le rappel d'Allah.",
+  63: "Le portrait des hypocrites : belles paroles, cœurs fermés. Elle avertit les croyants : que ni vos biens ni vos enfants ne vous distraient du rappel d'Allah, et donnez avant que la mort ne vienne.",
+  64: "Le Jour du Rassemblement sera celui de la grande perte pour certains. Aucun malheur ne frappe sans la permission d'Allah, et Il guide le cœur de celui qui croit. Les biens et les enfants sont une épreuve.",
+  65: "Les règles du divorce : respecter le délai, loger et entretenir la femme avec équité. À celui qui Le craint, Allah donne une issue et des biens par où il ne s'y attend pas (65:2-3).",
+  66: "Un épisode de la maison du Prophète ﷺ, puis un appel : protégez vos familles du Feu et repentez-vous sincèrement. Quatre femmes en exemple : celles de Nouh et de Lout, celle de Pharaon, et Maryam.",
   67: "La royauté appartient à Allah, qui a créé la mort et la vie pour éprouver qui agit le mieux. Une sourate de trente versets a intercédé pour un homme jusqu'à ce qu'il soit pardonné : c'est Al-Moulk (Tirmidhi 2891).",
+  68: "Allah témoigne de la noblesse du caractère du Prophète ﷺ (68:4). Les propriétaires du jardin voulaient priver les pauvres et ont tout perdu. Elle invite à la patience.",
+  69: "Celle qui arrivera sûrement : le Jour dernier. Des peuples puissants ont été détruits. Celui qui recevra son livre dans la main droite se réjouira, l'autre regrettera sa fortune et son pouvoir.",
+  70: "L'homme est instable, abattu dans le malheur et avare dans le bonheur, sauf ceux qui prient avec constance, donnent au démuni, gardent leur chasteté et respectent leurs engagements.",
+  71: "Nouh appelle son peuple nuit et jour, en public et en secret. Il leur promet, s'ils demandent pardon, la pluie, des biens et des enfants. Ils s'obstinent dans l'idolâtrie et sont noyés.",
+  72: "Un groupe de djinns écoute le Coran et croit. Parmi eux, il y a des justes et des injustes. Allah seul connaît l'invisible, et les mosquées sont à Lui.",
+  73: "Lève-toi la nuit et récite le Coran avec lenteur et clarté. Ces nuits préparaient le Prophète ﷺ à une parole lourde. Le dernier verset allège la règle : lisez ce qui vous est possible.",
+  74: "Lève-toi et avertis. L'un des tout premiers appels à la mission. Elle décrit un opposant orgueilleux. Les coupables diront ce qui les a menés au Feu : nous ne priions pas et ne nourrissions pas le pauvre.",
+  75: "L'homme pense-t-il qu'Allah ne réunira pas ses os ? Il en est capable jusqu'au bout des doigts. Ce Jour-là, des visages seront radieux, tournés vers leur Seigneur, et d'autres sombres.",
+  76: "L'homme n'était rien, puis Allah l'a créé pour l'éprouver. Les vertueux nourrissent le pauvre, l'orphelin et le captif pour Allah seul. Leur récompense au Paradis est longuement décrite.",
+  77: "Dix fois revient l'avertissement : malheur, ce jour-là, à ceux qui démentent. Elle rappelle la création à partir d'une eau faible, les montagnes et l'eau douce, puis le Jour de la décision.",
   78: "Ils s'interrogent sur la grande nouvelle : la résurrection. Allah répond par ce que chacun voit, la terre, les montagnes, le sommeil et la pluie, puis décrit le jour du tri entre le châtiment et la récompense.",
+  79: "Les anges qui prennent les âmes, puis la secousse finale. Moussa appelle Pharaon, qui se prétend seigneur suprême et est puni. Celui qui craint son Seigneur et retient ses passions aura le Paradis pour refuge.",
+  80: "Allah reprend avec douceur le Prophète ﷺ, qui s'était détourné d'un aveugle venu apprendre. La valeur ne vient pas du rang. Elle finit par le Jour où chacun fuira son frère, sa mère et son père.",
+  81: "Le soleil obscurci, les étoiles ternies, les montagnes en marche : ce Jour-là, chaque âme saura ce qu'elle a présenté. On demandera à la fillette enterrée vivante pour quel péché elle fut tuée.",
+  82: "Le ciel se déchire et les tombes s'ouvrent. Ô homme, qu'est-ce qui t'a trompé au sujet de ton Seigneur généreux ? De nobles anges écrivent ce que vous faites.",
+  83: "Malheur aux fraudeurs, qui exigent la pleine mesure pour eux et la réduisent pour les autres. Les péchés finissent par couvrir le cœur. Ceux qui se moquaient des croyants verront la situation s'inverser.",
+  84: "Le ciel et la terre obéissent à leur Seigneur. L'homme peine vers sa rencontre avec Lui. Celui qui reçoit son livre dans la main droite aura un compte facile.",
+  85: "Des croyants ont été brûlés dans un fossé pour la seule raison qu'ils croyaient en Allah. Il est témoin de tout. Le Coran est préservé sur une Tablette gardée.",
+  86: "Par le ciel et l'étoile du soir : chaque âme a un gardien. Que l'homme regarde de quoi il a été créé. Celui qui l'a formé est capable de le ramener, le Jour où les secrets seront dévoilés.",
   87: "Glorifie ton Seigneur, le Très Haut. Elle rappelle que réussit celui qui se purifie, mentionne Allah et prie, et que l'au-delà est meilleur et plus durable que cette vie.",
+  88: "Des visages humiliés et d'autres heureux. Elle invite à regarder comment ont été créés le chameau, le ciel, les montagnes et la terre. Le Prophète ﷺ rappelle, il ne contraint pas.",
   89: "Par l'aube et par dix nuits. Elle cite des peuples puissants qui ont été détruits, corrige l'idée que la richesse serait une preuve d'honneur, et finit par l'appel à l'âme apaisée à entrer au Paradis.",
+  90: "L'homme a été créé pour une vie de peine. La voie difficile est la meilleure : libérer un esclave, nourrir l'orphelin proche ou le pauvre un jour de faim, s'encourager à la patience et à la miséricorde.",
+  91: "Après une longue suite de serments, la réponse : a réussi celui qui purifie son âme, a perdu celui qui la corrompt. Thamoud a tué la chamelle d'Allah et a été détruit.",
+  92: "Vos efforts sont divers. À celui qui donne, craint Allah et croit à la récompense, le chemin du bien est facilité. À l'avare qui se croit au-dessus du besoin, c'est la difficulté qui est facilitée.",
   93: "Révélée après une pause de la révélation qui avait peiné le Prophète ﷺ (Boukhari 4950). Allah le console : ton Seigneur ne t'a pas abandonné. En retour : ne maltraite pas l'orphelin, ne repousse pas celui qui demande, et parle des bienfaits d'Allah.",
   94: "La suite du réconfort. Allah a ouvert la poitrine de Son Prophète ﷺ et allégé son fardeau. La promesse est répétée deux fois : avec la difficulté vient une facilité.",
   95: "Allah jure par le figuier, l'olivier, le mont Sinaï et La Mecque : Il a créé l'être humain dans la forme la plus parfaite. L'homme peut tomber très bas, sauf celui qui croit et fait le bien.",
@@ -1209,7 +1292,7 @@ V.favoris = async () => {
 };
 'use strict';
 // Lien avec la base (Supabase). Rien ne part sans accord, et la pratique religieuse n'est jamais envoyee.
-const VER = { code: 8, nom: '1.7' };
+const VER = { code: 9, nom: '1.8' };
 const LIEN = { url: 'https://ksakeepbsbyrfpwzhbql.supabase.co', cle: 'sb_publishable_hWrJsg_gqXsRhWnEFGnFjQ_JsW3SXE7' };
 async function appel(chemin, { corps, jeton } = {}) {
   const stop = new AbortController(), t = setTimeout(() => stop.abort(), 15000);
@@ -1238,7 +1321,7 @@ async function vide() {
 }
 async function depose(n, c) { (S.attente = S.attente || []).push([n, c]); garde(); await vide(); return !S.attente.length; }
 
-const fiche = () => ({ p_id: idCom(), p_nom: S.reg.nom || '', p_tel: S.com.tel || '', p_pays: S.reg.pays || '', p_langue: S.reg.langue || '', p_version: VER.nom, p_appareil: natif ? 'Android' : BUREAU ? 'Windows' : 'Web' });
+const fiche = () => ({ p_id: idCom(), p_nom: S.reg.nom || '', p_tel: S.com.tel || '', p_pays: S.reg.pays || '', p_langue: S.reg.langue || '', p_version: VER.nom, p_appareil: natif ? 'Android' : BUREAU ? 'Windows' : IOS ? 'iPhone' : 'Web' });
 async function synchro(force) {
   if (!idCom() || petit()) return false;
   const f = JSON.stringify(fiche()) + cle(new Date()); if (!force && S.com.vu === f) return true;
@@ -2188,6 +2271,7 @@ body:not([data-v=accueil]) main{zoom:1.42}
 .branche>div{padding:0 16px 10px 60px}.branche>div a{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;border-top:1px solid var(--trait)}.branche>div svg{width:18px;color:var(--ocre);flex:none}
 .donbas{display:grid;gap:10px;margin:18px 0}.sert{display:grid;gap:14px;margin-bottom:8px}.sert p{display:flex;gap:14px;margin:0;line-height:1.5}.sert svg{flex:none;color:var(--ocre);margin-top:2px}.sert b{display:block}
 @media(min-width:960px){.branches{grid-template-columns:1fr 1fr;align-items:start}.donbas{grid-template-columns:1fr 1fr}}
+.maj span b{display:inline;font-size:inherit}
 // Horaires de priere, calendrier lunaire, qibla. Fonctions pures, testables avec Node.
 const RAD = Math.PI / 180;
 const METHODES = {
