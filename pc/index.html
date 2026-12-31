@@ -1,0 +1,18 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Noûr sur ordinateur</title>
+<meta name="description" content="Noûr sur ordinateur : lire le Coran, prier, se souvenir. Gratuit.">
+<meta property="og:title" content="Noûr sur ordinateur"><meta property="og:image" content="https://nour-coran.app/apercu.jpg"><meta name="theme-color" content="#0b3527">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="192.png">
+<style>@font-face{font-family:T;src:url(../titre.woff2)}@font-face{font-family:X;src:url(../texte.woff2)}
+html,body{height:100%}body{margin:0;display:grid;place-items:center;text-align:center;font:400 20px/1.6 X,sans-serif;color:#f8f0dc;background:radial-gradient(circle at 50% 20%,#17684d,#07251b 75%)}
+main{padding:32px;max-width:560px}.nom{width:260px;height:130px;margin:0 auto;background:linear-gradient(120deg,#f6dfa0,#c8963a);-webkit-mask:url(../nour.svg) center/contain no-repeat;mask:url(../nour.svg) center/contain no-repeat}
+h1{font:600 44px/1.15 T,serif;margin:22px 0 12px}p{margin:0 0 22px;color:#dfe9df}
+#b{height:6px;border-radius:6px;background:#ffffff22;overflow:hidden}#b::after{content:"";display:block;height:100%;width:35%;border-radius:6px;background:linear-gradient(90deg,#f2d488,#c08f31);animation:v 1.4s ease-in-out infinite alternate}@keyframes v{to{margin-left:65%}}
+button{font:600 20px X,sans-serif;color:#2a1a05;background:linear-gradient(120deg,#f2d488,#c08f31);border:0;border-radius:14px;padding:16px 30px;cursor:pointer}</style></head>
+<body><main><div class="nom" role="img" aria-label="Noûr"></div><h1>Noûr se prépare</h1><p id="t" role="status">Quelques secondes la première fois. Ensuite, elle s'ouvre tout de suite, même sans internet.</p><div id="b"></div><button id="r" hidden onclick="location.reload()">Réessayer</button></main>
+<script>
+(async()=>{const dit=(h,t,r)=>{document.querySelector('h1').textContent=h;document.getElementById('t').textContent=t;document.getElementById('b').hidden=true;document.getElementById('b').style.display='none';document.getElementById('r').hidden=!r};
+if(!('serviceWorker'in navigator)||!window.caches)return dit('Change de navigateur','Ouvre cette page dans Chrome ou Edge, hors navigation privée, pour utiliser Noûr.',0);
+try{const r=await navigator.serviceWorker.register('sw.js');await new Promise((ok,ko)=>{if(r.active)return ok();const w=r.installing||r.waiting;w.onstatechange=()=>{if(w.state==='activated')ok();if(w.state==='redundant')ko()};setTimeout(ko,180000)});
+if(sessionStorage.n>2){sessionStorage.n=0;throw 0}sessionStorage.n=(+sessionStorage.n||0)+1;location.reload()}
+catch(e){dit('Noûr n\'a pas pu se préparer','Vérifie ta connexion internet, puis réessaie.',1)}})()
+</script></body></html>
