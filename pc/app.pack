@@ -1977,7 +1977,7 @@ V.favoris = async () => {
 };
 'use strict';
 // Lien avec la base (Supabase). Rien ne part sans accord, et la pratique religieuse n'est jamais envoyee.
-const VER = { code: 28, nom: '2.4.3' };
+const VER = { code: 29, nom: '2.4.4' };
 const LIEN = { url: 'https://ksakeepbsbyrfpwzhbql.supabase.co', cle: 'sb_publishable_hWrJsg_gqXsRhWnEFGnFjQ_JsW3SXE7' };
 async function appel(chemin, { corps, jeton } = {}) {
   const stop = new AbortController(), t = setTimeout(() => stop.abort(), 15000);
@@ -4229,6 +4229,8 @@ t-m{color:#b3261e}t-g{color:#13794a}t-q{color:#1f62b5}t-s{color:#8f8c80}[data-th
 @media(max-width:959px){.pnav{margin:0 -16px 14px;padding:8px 16px;max-width:none}.plat .pnav{margin:0 0 14px;padding:8px 0}}
 body::before{content:"";position:fixed;left:0;right:0;top:0;height:var(--st);z-index:5;background:var(--fond);pointer-events:none}[data-v=accueil]::before,.plat body::before,.couche body::before{display:none}
 .w_plus{color:var(--lien)}
+.couche main{overflow:hidden!important}/* Android recent coupe une zone tournee qui defile : le defilement au doigt est fait par zoom.js */
+.plat .pays .mpg:not(.mcouv) .mcal{font-size:min(3.1em,calc(9.4em/var(--la,2.3)));line-height:1.45;margin-top:.55em}
 'use strict';
 // Mon suivi : les cinq prieres et le jeune, jour par jour. Autour de moi : mosquees et adresses halal. Prefixe v_.
 const v_P = () => Object.keys(PR), v_n = k => v_P().filter(p => (S.fait[k] || {})[p]).length, v_exc = k => !!(S.exc || {})[k];
