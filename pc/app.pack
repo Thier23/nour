@@ -137,6 +137,8 @@ const PC = !natif && matchMedia('(pointer:fine)').matches, BUREAU = !natif && !!
 const surPC = h => natif ? h : h.replace(/(dans|sur) (le|ton) téléphone/g, 'sur cet appareil').replace(/du téléphone/g, 'de l\'appareil').replace('Comme le téléphone', 'Comme l\'appareil');
 const plug = (p, m, o = {}) => Capacitor.nativePromise(p, m, o);
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// Travail sur un morceau de page hors ecran. Tout est dans un bloc : les moteurs d'avant 2024 refusent outerHTML a la racine d'un gabarit.
+const gabarit = h => { const t = document.createElement('template'); t.innerHTML = `<div>${h}</div>`; const d = t.content.firstChild; return { content: d, get innerHTML() { return d.innerHTML; } }; };
 const cle = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const jourPlus = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 const hm = d => d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
@@ -1898,7 +1900,7 @@ V.favoris = async () => {
 };
 'use strict';
 // Lien avec la base (Supabase). Rien ne part sans accord, et la pratique religieuse n'est jamais envoyee.
-const VER = { code: 21, nom: '2.2' };
+const VER = { code: 22, nom: '2.2.1' };
 const LIEN = { url: 'https://ksakeepbsbyrfpwzhbql.supabase.co', cle: 'sb_publishable_hWrJsg_gqXsRhWnEFGnFjQ_JsW3SXE7' };
 async function appel(chemin, { corps, jeton } = {}) {
   const stop = new AbortController(), t = setTimeout(() => stop.abort(), 15000);
@@ -2316,7 +2318,7 @@ const Z_H = {
 const z_svg = k => `<svg viewBox="0 0 48 48" aria-hidden="true">${Z_IC[k] || Z_IC.coran}</svg>`;
 const z_niche = (h, t, k) => `<a class="nche" href="#/${h}"><i>${z_svg(k || Z_H[h])}</i><span>${t}</span></a>`;
 const z_arcade = L => `<div class="arcade${L.length < 7 ? ' trois' : ''}">${L.map(x => z_niche(...x)).join('')}</div>`;
-const z_dom = h => { const t = document.createElement('template'); t.innerHTML = h; return t; };
+const z_dom = gabarit;
 const z_liens = r => [...r.querySelectorAll('a')].map(a => [a.getAttribute('href').slice(2), a.textContent.trim()]);
 const z_plis = (c, pg) => c.querySelectorAll('.plis').forEach(p => { p.outerHTML = z_arcade([...p.querySelectorAll('.pli')].map(d => [`famille/${pg}/${d.dataset.pli.split(':')[1]}`, d.querySelector('summary span').firstChild.textContent])); });
 
@@ -2661,7 +2663,7 @@ const qd_geste = () => {
   v.onpointermove = e => { if (g === null || QB?.vu) return; const a = ang(e); P.man = ((P.man || 0) - (a - g) + 720) % 360; g = a; qd_tourne(P.man); };
   v.onpointerup = v.onpointercancel = () => { g = null; };
 };
-V.qibla.apres = () => { qd_geste(); qd_tourne(QB?.c ?? P.man ?? 0); if (PC) return; if (window.DeviceOrientationEvent?.requestPermission) $('#qb').hidden = false; else A.boussole('auto'); };
+V.qibla.apres = () => { qd_geste(); qd_tourne(QB?.c ?? P.man ?? 0); if (PC) return; if (window.DeviceOrientationEvent?.requestPermission) $('#qb').hidden = false; else setTimeout(() => { if (P.nom === 'qibla') A.boussole('auto'); }, 0); };
 Object.assign(A, {
   cadran: k => { if (!CADRANS[k]) return; S.reg.cadran = k; garde(); $('#qib').innerHTML = qd_scene(k); $$('.qdch button').forEach(b => b.setAttribute('aria-pressed', b.dataset.a === 'cadran:' + k)); qd_tourne(QB?.c ?? P.man ?? 0); },
   // Regle la boussole sur le soleil : la personne se place face a lui, son ombre derriere elle
@@ -2691,9 +2693,9 @@ A.boussole = async auto => {
   QB = { c: null, face: false, t: 0, x: 0, vu: 0 };
   const f = e => { const c = e.webkitCompassHeading ?? (e.absolute && e.alpha !== null ? 360 - e.alpha : null); if (c !== null) capQ(c); };
   const ev = 'ondeviceorientationabsolute' in window ? 'deviceorientationabsolute' : 'deviceorientation'; addEventListener(ev, f);
-  const av = nettoie; nettoie = () => { av?.(); removeEventListener(ev, f); QB = null; };
+  const moi = QB, av = nettoie, fin = () => { removeEventListener(ev, f); if (QB === moi) QB = null; }; nettoie = () => { av?.(); fin(); };
   if ($('#qb')) $('#qb').hidden = true;
-  setTimeout(() => { if (QB && !QB.vu) { if (auto !== 'auto') $('#qb').hidden = false; if (auto !== 'auto') dire('Pas de boussole sur cet appareil : tourne le cadran au doigt.'); const n = nettoie; nettoie = av; n(); } }, 2500);
+  setTimeout(() => { if (QB === moi && !QB.vu) { if (auto !== 'auto' && $('#qb')) $('#qb').hidden = false; if (auto !== 'auto') dire('Pas de boussole sur cet appareil : tourne le cadran au doigt.'); fin(); } }, 2500);
 };
 'use strict';
 // « Pose ta question » : cherche la reponse dans les textes de Nour, sur l'appareil, sans rien inventer. Charge en dernier.
@@ -2864,7 +2866,7 @@ w_vue('moi', h => {
 });
 
 w_vue('lire', h => {
-  if (!h.includes('id="rech"')) return h; const t = document.createElement('template'); t.innerHTML = h; const R = [...t.content.querySelectorAll('.rang')]; if (!R.length) return h;
+  if (!h.includes('id="rech"')) return h; const t = gabarit(h); const R = [...t.content.querySelectorAll('.rang')]; if (!R.length) return h;
   const T = R.flatMap(r => [...r.children]), P0 = ['#/moncoran', '#/juz', '#/revision'], pr = P0.map(x => T.find(a => a.getAttribute('href') === x)).filter(Boolean), re = T.filter(a => !pr.includes(a)), z = e => e.map(x => x.outerHTML).join('');
   R[0].insertAdjacentHTML('beforebegin', '<i id="w_ici"></i>'); R.forEach(r => r.remove()); t.content.querySelector('#w_ici').outerHTML = `<div class="rang">${z(pr)}</div>`;
   t.content.querySelector('#rech').insertAdjacentHTML('beforebegin', `<div class="plis">${w_pli('lire', 'outils', 'plusl', "Plus d'outils", 'Recherche, plans, thèmes, notes, radio', `<div class="rang">${z(re)}</div>`)}</div>`); return t.innerHTML;
@@ -2873,7 +2875,7 @@ w_vue('lire', h => {
 // Accueil : lecture, quatre actes du moment, rubriques, calendrier et occasions, puis le rappel
 let w_tout = false;
 w_vue('accueil', h => {
-  const t = document.createElement('template'); t.innerHTML = h; const c = t.content, j = c.querySelector('.jair'), g = c.querySelector('.jgr'); if (!j || !g) return h;
+  const t = gabarit(h); const c = t.content, j = c.querySelector('.jair'), g = c.querySelector('.jgr'); if (!j || !g) return h;
   const B = [...g.children], la = Math.max(0, B.findIndex(b => b.classList.contains('la'))), a = Math.max(0, Math.min(la, B.length - 4));
   if (!w_tout) B.forEach((b, i) => { if (i < a || i >= a + 4) b.remove(); }); g.insertAdjacentHTML('afterend', `<button class="w_plus" data-a="w_tout" aria-expanded="${w_tout}">${w_tout ? 'Réduire' : 'Voir toute ma journée'}</button>`);
   const tit = x => [...j.querySelectorAll('h2')].find(e => e.textContent.trim() === x), o = tit("À saisir aujourd'hui"), r = tit('Le rappel du jour');
