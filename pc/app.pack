@@ -1977,7 +1977,7 @@ V.favoris = async () => {
 };
 'use strict';
 // Lien avec la base (Supabase). Rien ne part sans accord, et la pratique religieuse n'est jamais envoyee.
-const VER = { code: 26, nom: '2.4.1' };
+const VER = { code: 27, nom: '2.4.2' };
 const LIEN = { url: 'https://ksakeepbsbyrfpwzhbql.supabase.co', cle: 'sb_publishable_hWrJsg_gqXsRhWnEFGnFjQ_JsW3SXE7' };
 async function appel(chemin, { corps, jeton } = {}) {
   const stop = new AbortController(), t = setTimeout(() => stop.abort(), 15000);
@@ -3124,30 +3124,31 @@ const r_LET = { ا: 'الف', ل: 'لام', م: 'ميم', ص: 'صاد', ر: 'ر�
 const r_lev = (a, b) => { let p = Array.from({ length: b.length + 1 }, (_, i) => i); for (let i = 1; i <= a.length; i++) { const q = [i]; for (let j = 1; j <= b.length; j++) q[j] = Math.min(p[j] + 1, q[j - 1] + 1, p[j - 1] + (a[i - 1] !== b[j - 1])); p = q; } return p[b.length]; };
 const r_memo = new Map(), r_sim = (a, b) => { if (a === b) return 1; if (!a || !b) return 0; const k = a + '|' + b; let v = r_memo.get(k); if (v === undefined) { if (r_memo.size > 20000) r_memo.clear(); r_memo.set(k, v = 1 - r_lev(a, b) / Math.max(a.length, b.length)); } return v; };
 // Aligne les mots entendus sur les mots attendus a partir de « deb ». Renvoie [indice attendu, note, mot entendu]
-function r_aligne(E, deb, p0, dits) {
+function r_aligne(E, deb, p0, dits, sur, debut) { // sur : la voix s'est tue, un mot different est une faute et non un mot en trop
   const R = dits.map(r_net), n = Math.min(E.length - deb, R.length * 2 + p0 - deb + 8), m = R.length, C = [], B = [];
   for (let j = 0; j <= m; j++) { C[j] = new Float64Array(n + 1).fill(1e9); B[j] = Array(n + 1); }
   for (let i = 0; i <= n; i++) { C[0][i] = i <= p0 - deb ? (p0 - deb - i) * .06 : (i - (p0 - deb)) * .8; B[0][i] = i ? [0, i - 1] : null; }
   const va = (j, i, c, d) => { if (c < C[j][i]) { C[j][i] = c; B[j][i] = d; } };
-  for (let j = 1; j <= m; j++) for (let i = 0; i <= n; i++) {
-    va(j, i, C[j - 1][i] + .55, [j - 1, i]); if (!i) continue;
+  for (let j = 1; j <= m; j++) { for (let i = 0; i <= n; i++) {
+    va(j, i, C[j - 1][i] + (sur && !(debut && !i) ? 1.2 : .55), [j - 1, i]); if (!i) continue;
     va(j, i, C[j][i - 1] + .8, [j, i - 1]);
     const e = E[deb + i - 1], s1 = Math.max(r_sim(R[j - 1], e.n), e.o ? r_sim(R[j - 1], e.o) : 0); va(j, i, C[j - 1][i - 1] + (1 - s1) * 1.15, [j - 1, i - 1, s1]);
     for (let k = 2; k <= (e.o ? 6 : 3) && k <= j; k++) { const s = r_sim(R.slice(j - k, j).join(''), e.n); if (s > .7) va(j, i, C[j - k][i - 1] + (1 - s), [j - k, i - 1, s]); }
     if (i > 1) { const s = r_sim(R[j - 1], E[deb + i - 2].n + e.n); if (s > .8) va(j, i, C[j - 1][i - 2] + (1 - s), [j - 1, i - 2, s]); }
   }
+    const L = C[j].slice(); for (let i = 1; i <= n; i++) for (let k = Math.max(0, i - 12); k < i; k++) va(j, k, L[i] + .5, [j, i]); } // on a le droit de reprendre quelques mots plus haut
   let i = 0; for (let k = 1; k <= n; k++) if (C[m][k] < C[m][i] - 1e-9) i = k;
   let j = m; const o = [];
   while (j > 0) { const [a, b, s] = B[j][i]; if (s !== undefined) for (let x = b; x < i; x++) o.push([deb + x, s, dits.slice(a, j).join(' ')]); j = a; i = b; }
-  return o.sort((a, b) => a[0] - b[0]);
+  const M = new Map(); for (const x of o) if (!M.has(x[0]) || M.get(x[0])[1] < x[1]) M.set(x[0], x); return [...M.values()].sort((a, b) => a[0] - b[0]);
 }
 let r_ = null;
 const r_moteur = () => natif ? 'natif' : BUREAU ? '' : window.SpeechRecognition || window.webkitSpeechRecognition ? 'web' : '';
 function r_juge(dits, fini) { // etat provisoire des mots a partir de ceux deja acquis
   const X = r_; X.vu = X.etat.slice(); let max = X.pos; if (!dits.length) return;
-  const deb = Math.max(X.dep, X.pos - 14), L = r_aligne(X.E, deb, X.pos, dits), bons = L.filter(x => x[1] >= .72); if (!bons.length) return;
-  const fin = bons[bons.length - 1][0], tenue = i => bons.filter(x => x[0] > i).length >= 2;
-  for (const [i, s, d] of L) { if (i > fin && !fini) continue; if (X.etat[i]?.e === 'juste' && s < .86) continue; /* un mot deja juste le reste */ if (s >= .72) X.vu[i] = { e: s >= .86 || X.E[i].n.length < 4 ? 'juste' : 'flou', d }; else if (i < fin && tenue(i)) X.vu[i] = { e: 'faux', d }; else if (i < fin) X.vu[i] = { e: 'flou', d }; max = Math.max(max, i <= fin ? i + 1 : max); }
+  const deb = Math.max(X.dep, X.pos - 14), L = r_aligne(X.E, deb, X.pos, dits, fini, X.pos === X.dep), bons = L.filter(x => x[1] >= .72); if (!bons.length && (!fini || X.pos === X.dep && X.bloc === undefined)) return;
+  const fin = bons.length ? bons[bons.length - 1][0] : X.pos - 1, tenue = i => bons.filter(x => x[0] > i).length >= 2;
+  for (const [i, s, d] of L) { if (i > fin && !fini) continue; if (X.etat[i]?.e === 'juste' && s < .86) continue; /* un mot deja juste le reste */ if (s >= .72) X.vu[i] = { e: s >= .86 || X.E[i].n.length < 4 ? 'juste' : 'flou', d }; else if (i < fin && tenue(i)) X.vu[i] = { e: 'faux', d }; else if (i < fin) X.vu[i] = { e: fini && s < .5 ? 'faux' : 'flou', d }; else if (i >= X.pos && i - fin <= 3) X.vu[i] = { e: s < .5 ? 'faux' : 'flou', d }; max = Math.max(max, i <= fin || X.vu[i] ? i + 1 : max); } // en fin de souffle, le dernier mot faux s'ecrit aussi
   for (let i = X.pos; i < fin; i++) if (!X.vu[i]) X.vu[i] = { e: X.joint !== undefined && fin - X.pos > 0 && i >= X.joint && i < X.joint + 4 ? 'flou' : 'saute', d: '' };
   X.max = Math.max(max, X.pos);
 }
@@ -3165,35 +3166,43 @@ const r_dessine = () => {
   if (X.on) r_suit();
 };
 // Certains telephones recommencent leur texte a zero en pleine recitation : il faut garder l'acquis et repartir de la
-const r_neuf = (a, b) => { if (b.length >= a.length) return false; if (a.length >= 4 && b.length <= a.length / 2) return true; const k = Math.min(3, b.length), j = x => x.slice(0, k).map(r_net).join(''); return r_sim(j(a), j(b)) < .5; };
+const r_neuf = (a, b) => { const f = r_?.fixe; if (f) { const k = f.length, x = f.map(r_net).join(''), y = b.slice(0, k).map(r_net).join(''); return !(b.length >= k && (r_sim(x, y) >= .6 || y.startsWith(x))); } if (b.length >= a.length) return a.length > 1 && r_sim(a.map(r_net).join(''), b.slice(0, a.length).map(r_net).join('')) < .35; if (a.length >= 4 && b.length <= a.length / 2) return true; const k = Math.min(3, b.length), j = x => x.slice(0, k).map(r_net).join(''); return r_sim(j(a), j(b)) < .5; };
 const r_note = (q, v) => { const J = r_?.j; if (J) { J.push(`${((Date.now() - r_.j0) / 1000).toFixed(1)} s, ${q}${v === undefined || v === '' ? '' : ' ' + v}`); if (J.length > 60) J.shift(); } };
 const r_plan = ms => { const X = r_; clearTimeout(X.tm); X.tm = setTimeout(() => r_ === X && X.on && r_lance(), ms); };
 let r_ecran = null; const r_veille = async on => { try { if (on && !r_ecran) { r_ecran = await navigator.wakeLock.request('screen'); if (!r_?.on) { r_ecran.release(); r_ecran = null; } } else if (!on && r_ecran) { r_ecran.release(); r_ecran = null; } } catch { r_ecran = null; } };
-// Une faute est annoncee quand la suite la confirme, pour ne pas sonner sur une hesitation du service vocal
+// Une faute est annoncee quand la suite la confirme ou des que la voix marque une pause
 const r_mal = v => !!v && (v.e === 'faux' || v.e === 'saute');
-const r_sur = (i, fini) => { let n = 0; for (let k = i + 1; k < r_.vu.length && n < 2; k++) if (r_.vu[k] && !r_mal(r_.vu[k])) n++; return n >= 2 || !!fini && n >= 1; };
+const r_sur = (i, fini) => { let n = 0; if (fini) return true; for (let k = i + 1; k < r_.vu.length && n < 2; k++) if (r_.vu[k] && !r_mal(r_.vu[k])) n++; return n >= 2; };
 const r_bip = () => { try { ctxA = ctxA || new (window.AudioContext || webkitAudioContext)(); ctxA.resume(); const t = ctxA.currentTime; [[620, 0], [440, .15]].forEach(([f, d]) => { const o = ctxA.createOscillator(), g = ctxA.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0, t + d); g.gain.linearRampToValueAtTime(.34, t + d + .012); g.gain.exponentialRampToValueAtTime(.0001, t + d + .14); o.connect(g).connect(ctxA.destination); o.start(t + d); o.stop(t + d + .16); }); } catch { } };
-const r_signal = () => { if (S.reg.rbip !== false) r_bip(); if (S.reg.rvib !== false) { if (natif) plug('Haptics', 'notification', { type: 'ERROR' }).catch(() => { }); else navigator.vibrate?.([80, 60, 80]); } };
+const r_secoue = () => plug('Haptics', 'vibrate', { duration: 420 }).catch(() => { });
+const r_signal = () => { if (S.reg.rbip !== false) r_bip(); if (S.reg.rvib !== false) { if (natif) r_secoue(); else navigator.vibrate?.([220, 90, 220]); } };
 function r_controle(fini) { // vrai si la recitation s'arrete sur une faute
-  const X = r_; for (let i = X.dep; i < X.vu.length; i++) if (r_mal(X.vu[i]) && !X.sig.has(i) && r_sur(i, fini)) {
-    X.sig.add(i); X.fautes[i] = X.vu[i]; r_signal(); if (S.reg.rmode !== 'stop') continue;
+  const X = r_; let dit = false; for (let i = X.dep; i < X.vu.length; i++) if (r_mal(X.vu[i]) && !X.sig.has(i) && r_sur(i, fini)) {
+    X.sig.add(i); X.fautes[i] = X.vu[i]; if (!dit) r_signal(); dit = true; if (S.reg.rmode !== 'stop') continue;
     X.sig.delete(i); X.bloc = i; X.vu.length = i; X.etat = X.vu.slice(); X.pos = X.max = i; X.coupe = 0; X.dern = []; X.sourd = true; r_note('arret sur faute', i);
     if (r_web) { const o = r_web; r_web = null; try { o.abort(); } catch { } } r_plan(80); return true;
   } return false;
 }
+const r_fini = () => { const X = r_; if (Math.max(X.pos, X.max || 0) >= X.E.length && X.on) { r_acquis(); r_stop(); vibre('fin'); r_bilan(); $('#rbilan').scrollIntoView({ behavior: 'smooth' }); } };
+// La voix s'est tue : les derniers mots entendus sont juges pour de bon
+const r_pause = () => {
+  const X = r_; clearTimeout(X?.ts); if (!X?.on || X.sourd || !X.reste?.length) return false; const d = X.reste, av = X.vu.slice(), m0 = X.max || 0; X.reste = []; X.fixe = X.dern.slice();
+  r_juge(d, true); av.forEach((v, i) => { if (v && !X.vu[i]) X.vu[i] = v; }); X.max = Math.max(X.max || 0, m0); const a = r_controle(true); r_dessine(); if (!a) r_fini(); return a;
+};
 const r_entend = (t, fini) => {
-  const X = r_; if (!X || X.sourd) return; const d = t.trim().split(/\s+/).filter(Boolean); r_note(fini ? 'final' : 'partiel', d.length); X.vif = Date.now(); if (d.length && r_neuf(X.dern || [], d)) { r_acquis(); X.coupe = 0; r_note('texte neuf', d.length); } if (d.length || fini) X.dern = fini ? [] : d.slice(); if (d.length) { X.muet = X.res = X.rap = 0; X.pret = X.mots = true; }
+  const X = r_; if (!X || X.sourd) return; const d = t.trim().split(/\s+/).filter(Boolean); r_note(fini ? 'final' : 'partiel', d.length); X.vif = Date.now(); if (d.length && r_neuf(X.dern || [], d)) { if (r_pause() || !X.on) return; r_acquis(); X.coupe = 0; r_note('texte neuf', d.length); } if (d.length) X.fixe = undefined; if (d.length || fini) X.dern = fini ? [] : d.slice(); if (d.length) { X.muet = X.res = X.rap = 0; X.pret = X.mots = true; }
   if (d.length - X.coupe > 26) { r_juge(d.slice(X.coupe, -8), false); r_acquis(); X.coupe = d.length - 8; } d.splice(0, X.coupe); if (fini) X.coupe = 0; // longues recitations sans pause
   if (d.length) { const z = $('#rdit'); if (z) z.textContent = d.slice(-7).join(' '); }
+  clearTimeout(X.ts); X.reste = fini ? [] : d.slice(); if (!fini && d.length) X.ts = setTimeout(() => r_ === X && r_pause(), 1100);
   const av = X.vu.slice(), m0 = X.max || 0;
   r_juge(d, fini); av.forEach((v, i) => { if (v && !X.vu[i]) X.vu[i] = v; }); X.max = Math.max(X.max || 0, m0); // un resultat vide ou plus court n'efface rien
   if (X.bloc !== undefined && X.vu[X.bloc] && !r_mal(X.vu[X.bloc])) { X.vu[X.bloc].repris = true; X.bloc = undefined; vibre('pas'); }
   if (r_controle(fini)) return r_dessine();
-  if (fini) r_acquis(); r_dessine(); if (Math.max(X.pos, X.max || 0) >= X.E.length && X.on) { r_acquis(); r_stop(); vibre('fin'); r_bilan(); $('#rbilan').scrollIntoView({ behavior: 'smooth' }); }
+  if (fini) r_acquis(); r_dessine(); r_fini();
 };
 let r_pose = false, r_web = null;
 async function r_lance() {
-  const X = r_, m = r_moteur(); if (!X || !X.on) return; X.coupe = 0; X.dern = []; X.joint = X.pos > X.dep && X.bloc === undefined ? X.pos : undefined; X.t0 = X.vif = Date.now(); r_note('ecoute'); clearInterval(X.chien); X.chien = setInterval(() => { if (r_ !== X || !X.on) return clearInterval(X.chien); if (Date.now() - X.vif > (m === 'natif' ? 12000 : 20000)) { r_note('silence du service'); r_acquis(); if (r_web) { const o = r_web; r_web = null; try { o.abort(); } catch { } } X.t0 = 0; r_relance(); } }, 2000); const essai = X.t0; if (!X.pret) setTimeout(() => { if (r_ === X && X.on && !X.pret && X.t0 === essai) r_panne('Le micro ne démarre pas.'); }, 9000);
+  const X = r_, m = r_moteur(); if (!X || !X.on) return; X.coupe = 0; X.dern = []; X.fixe = undefined; X.joint = X.pos > X.dep && X.bloc === undefined ? X.pos : undefined; X.t0 = X.vif = Date.now(); r_note('ecoute'); clearInterval(X.chien); X.chien = setInterval(() => { if (r_ !== X || !X.on) return clearInterval(X.chien); if (Date.now() - X.vif > (m === 'natif' ? 12000 : 20000)) { r_note('silence du service'); r_acquis(); if (r_web) { const o = r_web; r_web = null; try { o.abort(); } catch { } } X.t0 = 0; r_relance(); } }, 2000); const essai = X.t0; if (!X.pret) setTimeout(() => { if (r_ === X && X.on && !X.pret && X.t0 === essai) r_panne('Le micro ne démarre pas.'); }, 9000);
   if (m === 'natif') {
     if (!r_pose) { r_pose = true; Capacitor.addListener ? Capacitor.addListener('NourVoix', 'voix', r_natif) : Capacitor.Plugins.NourVoix.addListener('voix', r_natif); }
     try { await plug('NourVoix', 'ecoute'); X.sourd = false; } catch (e) { r_panne(/micro/.test(e.message) ? 'Le micro n\'est pas autorisé pour Noûr. Active-le dans les réglages du téléphone.' : 'Ce téléphone n\'a pas de reconnaissance vocale. Installe ou active l\'application Google.'); }
@@ -3213,7 +3222,7 @@ const r_relance = code => {
   X.rap = 0; if (++X.muet > 7) { r_stop(); $('#retat').textContent = 'En pause. Touche le micro pour continuer.'; return; } r_plan(140);
 };
 const r_natif = x => { if (!r_?.on) return; if (x.type !== 'partiel' && x.type !== 'final') r_note(x.type, x.v); r_.vif = Date.now(); if (x.type === 'pret') r_.pret = true; else if (x.type === 'partiel') r_entend(x.v, false); else if (x.type === 'final') { r_entend(x.v, true); if (r_.on) r_relance(); } else if (x.type === 'fin') { r_acquis(); r_stop(); } else if (x.type === 'erreur') { r_acquis(); if (['1', '2', '4'].includes(x.v)) r_reseau(); else if (['9', '12', '13'].includes(x.v)) { r_panne('L\'arabe n\'est pas installé dans la reconnaissance vocale de ce téléphone.'); } else r_relance(x.v); } };
-function r_stop() { const X = r_; if (!X) return; if (X.on) r_note('arret'); X.on = false; clearTimeout(X.tm); clearInterval(X.chien); r_veille(false); if (natif) plug('NourVoix', 'arrete').catch(() => { }); else if (r_web) { const r = r_web; r_web = null; try { r.stop(); } catch { } } r_dessine(); }
+function r_stop() { const X = r_; if (!X) return; if (X.on) r_note('arret'); X.on = false; clearTimeout(X.tm); clearTimeout(X.ts); clearInterval(X.chien); r_veille(false); if (natif) plug('NourVoix', 'arrete').catch(() => { }); else if (r_web) { const r = r_web; r_web = null; try { r.stop(); } catch { } } r_dessine(); }
 const r_bilan = () => {
   const X = r_, z = $('#rbilan'); if (!z) return; const lus = X.vu.map((v, i) => v ? i : -1).filter(i => i >= 0); if (!lus.length) { z.innerHTML = ''; return; }
   const F = Object.keys(X.fautes).map(Number), fl = lus.filter(i => X.vu[i].e === 'flou' && !X.fautes[i]), note = Math.round(100 * (lus.length - F.length) / lus.length); if (!X.partiel) { u_garde(X, lus, F, note); if (lus.length > 2) { (S.rder ||= {})[X.s] = note; garde(); } }
@@ -3224,7 +3233,7 @@ const r_bilan = () => {
 };
 const r_opt = () => { const b = (a, on, t) => `<button data-a="${a}" aria-pressed="${on}">${t}</button>`, st = S.reg.rmode === 'stop'; return `<span>À la faute</span><div class="rseg">${b('rmode:suite', !st, 'Continuer')}${b('rmode:stop', st, 'M\'arrêter')}</div><div class="rseg deux">${b('rsig:rbip', S.reg.rbip !== false, 'Bip')}${PC ? '' : b('rsig:rvib', S.reg.rvib !== false, 'Vibration')}</div>`; };
 A.rmode = m => { S.reg.rmode = m; garde(); $('#ropt').innerHTML = r_opt(); };
-A.rsig = k => { S.reg[k] = S.reg[k] === false; garde(); $('#ropt').innerHTML = r_opt(); if (S.reg[k]) { if (k === 'rbip') r_bip(); else if (natif) plug('Haptics', 'notification', { type: 'ERROR' }).catch(() => { }); else navigator.vibrate?.([80, 60, 80]); } };
+A.rsig = k => { S.reg[k] = S.reg[k] === false; garde(); $('#ropt').innerHTML = r_opt(); if (S.reg[k]) { if (k === 'rbip') r_bip(); else if (natif) r_secoue(); else navigator.vibrate?.([220, 90, 220]); } };
 A.rtout = () => { r_stop(); rend(); scrollTo(0, 0); };
 A.rrefaire = () => { // seulement les versets ou il y a eu une faute
   const X = r_, L = new Set(Object.keys(X.fautes).map(i => X.E[i].v)); r_stop(); r_ = { ...X, E: X.E.filter(e => L.has(e.v)), dep: 0, pos: 0, max: 0, etat: [], vu: [], fautes: {}, sig: new Set(), bloc: undefined, sourd: false, dern: [], coupe: 0, on: false, partiel: [...L] };
@@ -4212,6 +4221,8 @@ t-m{color:#b3261e}t-g{color:#13794a}t-q{color:#1f62b5}t-s{color:#8f8c80}[data-th
 .couche .mbar{padding-top:6px}
 .pnav{position:sticky;bottom:calc(68px + var(--sb));z-index:5;background:var(--fond);padding:8px 0}@media(min-width:960px){.pnav{bottom:0}}.plat .pnav{position:static}
 @media(max-width:959px){.pnav{margin:0 -16px 14px;padding:8px 16px;max-width:none}.plat .pnav{margin:0 0 14px;padding:8px 0}}
+body::before{content:"";position:fixed;left:0;right:0;top:0;height:var(--st);z-index:5;background:var(--fond);pointer-events:none}[data-v=accueil]::before,.plat body::before,.couche body::before{display:none}
+.w_plus{color:var(--lien)}
 'use strict';
 // Mon suivi : les cinq prieres et le jeune, jour par jour. Autour de moi : mosquees et adresses halal. Prefixe v_.
 const v_P = () => Object.keys(PR), v_n = k => v_P().filter(p => (S.fait[k] || {})[p]).length, v_exc = k => !!(S.exc || {})[k];
