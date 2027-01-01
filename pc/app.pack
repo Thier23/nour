@@ -1977,7 +1977,7 @@ V.favoris = async () => {
 };
 'use strict';
 // Lien avec la base (Supabase). Rien ne part sans accord, et la pratique religieuse n'est jamais envoyee.
-const VER = { code: 27, nom: '2.4.2' };
+const VER = { code: 28, nom: '2.4.3' };
 const LIEN = { url: 'https://ksakeepbsbyrfpwzhbql.supabase.co', cle: 'sb_publishable_hWrJsg_gqXsRhWnEFGnFjQ_JsW3SXE7' };
 async function appel(chemin, { corps, jeton } = {}) {
   const stop = new AbortController(), t = setTimeout(() => stop.abort(), 15000);
@@ -3125,9 +3125,10 @@ const r_lev = (a, b) => { let p = Array.from({ length: b.length + 1 }, (_, i) =>
 const r_memo = new Map(), r_sim = (a, b) => { if (a === b) return 1; if (!a || !b) return 0; const k = a + '|' + b; let v = r_memo.get(k); if (v === undefined) { if (r_memo.size > 20000) r_memo.clear(); r_memo.set(k, v = 1 - r_lev(a, b) / Math.max(a.length, b.length)); } return v; };
 // Aligne les mots entendus sur les mots attendus a partir de « deb ». Renvoie [indice attendu, note, mot entendu]
 function r_aligne(E, deb, p0, dits, sur, debut) { // sur : la voix s'est tue, un mot different est une faute et non un mot en trop
-  const R = dits.map(r_net), n = Math.min(E.length - deb, R.length * 2 + p0 - deb + 8), m = R.length, C = [], B = [];
+  const R = dits.map(r_net), n = Math.min(E.length - deb, R.length * 2 + p0 - deb + 70), m = R.length, C = [], B = [];
   for (let j = 0; j <= m; j++) { C[j] = new Float64Array(n + 1).fill(1e9); B[j] = Array(n + 1); }
   for (let i = 0; i <= n; i++) { C[0][i] = i <= p0 - deb ? (p0 - deb - i) * .06 : (i - (p0 - deb)) * .8; B[0][i] = i ? [0, i - 1] : null; }
+  const T = []; for (let i = 1; i < n; i++) if (E[deb + i - 1].fin) T.push(i); if (debut) for (const b of T) if (C[0][b] > .5) { C[0][b] = .5; B[0][b] = [0, 0]; } // on peut commencer a n'importe quel verset
   const va = (j, i, c, d) => { if (c < C[j][i]) { C[j][i] = c; B[j][i] = d; } };
   for (let j = 1; j <= m; j++) { for (let i = 0; i <= n; i++) {
     va(j, i, C[j - 1][i] + (sur && !(debut && !i) ? 1.2 : .55), [j - 1, i]); if (!i) continue;
@@ -3136,7 +3137,7 @@ function r_aligne(E, deb, p0, dits, sur, debut) { // sur : la voix s'est tue, un
     for (let k = 2; k <= (e.o ? 6 : 3) && k <= j; k++) { const s = r_sim(R.slice(j - k, j).join(''), e.n); if (s > .7) va(j, i, C[j - k][i - 1] + (1 - s), [j - k, i - 1, s]); }
     if (i > 1) { const s = r_sim(R[j - 1], E[deb + i - 2].n + e.n); if (s > .8) va(j, i, C[j - 1][i - 2] + (1 - s), [j - 1, i - 2, s]); }
   }
-    const L = C[j].slice(); for (let i = 1; i <= n; i++) for (let k = Math.max(0, i - 12); k < i; k++) va(j, k, L[i] + .5, [j, i]); } // on a le droit de reprendre quelques mots plus haut
+    const L = C[j].slice(); for (let i = 1; i <= n; i++) for (let k = Math.max(0, i - 12); k < i; k++) va(j, k, L[i] + .5, [j, i]); let q = 0; for (const b of T) { for (; q < b; q++) if (L[q] < (L.m ?? 1e9)) { L.m = L[q]; L.k = q; } if (b > p0 - deb) va(j, b, L.m + 1.6, [j, L.k]); } } // on a le droit de reprendre quelques mots plus haut
   let i = 0; for (let k = 1; k <= n; k++) if (C[m][k] < C[m][i] - 1e-9) i = k;
   let j = m; const o = [];
   while (j > 0) { const [a, b, s] = B[j][i]; if (s !== undefined) for (let x = b; x < i; x++) o.push([deb + x, s, dits.slice(a, j).join(' ')]); j = a; i = b; }
@@ -3144,9 +3145,14 @@ function r_aligne(E, deb, p0, dits, sur, debut) { // sur : la voix s'est tue, un
 }
 let r_ = null;
 const r_moteur = () => natif ? 'natif' : BUREAU ? '' : window.SpeechRecognition || window.webkitSpeechRecognition ? 'web' : '';
+// La formule d'ouverture et la basmala ne comptent pas quand la sourate commence apres elles
+const r_FORM = [['اعوذ', 'بالله', 'من', 'الشيطان', 'الرجيم'], ['بسم', 'الله', 'الرحمن', 'الرحيم']].map(f => f.map(x => r_net(x)));
+const r_sans = (d, e) => { for (const f of r_FORM) { if (e && r_sim(e.n, f[0]) > .8) continue; let k = 0; while (k < f.length && k < d.length && r_sim(r_net(d[k]), f[k]) >= .6) k++; if (k && (k === f.length || k === d.length)) d = d.slice(k); } return d; };
 function r_juge(dits, fini) { // etat provisoire des mots a partir de ceux deja acquis
-  const X = r_; X.vu = X.etat.slice(); let max = X.pos; if (!dits.length) return;
+  const X = r_; X.depi ??= X.dep; const vierge = !X.etat.some(Boolean); if (vierge) { dits = r_sans(dits, X.E[X.depi]); if (!dits.length) return; X.dep = X.pos = X.depi; }
+  X.vu = X.etat.slice(); let max = X.pos; if (!dits.length) return;
   const deb = Math.max(X.dep, X.pos - 14), L = r_aligne(X.E, deb, X.pos, dits, fini, X.pos === X.dep), bons = L.filter(x => x[1] >= .72); if (!bons.length && (!fini || X.pos === X.dep && X.bloc === undefined)) return;
+  if (vierge && bons.length) { let a = bons[0][0]; while (a > X.depi && !X.E[a - 1].fin) a--; if (a > X.depi) { if (bons.length < 2 && !fini) return; X.dep = X.pos = max = a; for (let k = L.length - 1; k >= 0; k--) if (L[k][0] < a) L.splice(k, 1); } }
   const fin = bons.length ? bons[bons.length - 1][0] : X.pos - 1, tenue = i => bons.filter(x => x[0] > i).length >= 2;
   for (const [i, s, d] of L) { if (i > fin && !fini) continue; if (X.etat[i]?.e === 'juste' && s < .86) continue; /* un mot deja juste le reste */ if (s >= .72) X.vu[i] = { e: s >= .86 || X.E[i].n.length < 4 ? 'juste' : 'flou', d }; else if (i < fin && tenue(i)) X.vu[i] = { e: 'faux', d }; else if (i < fin) X.vu[i] = { e: fini && s < .5 ? 'faux' : 'flou', d }; else if (i >= X.pos && i - fin <= 3) X.vu[i] = { e: s < .5 ? 'faux' : 'flou', d }; max = Math.max(max, i <= fin || X.vu[i] ? i + 1 : max); } // en fin de souffle, le dernier mot faux s'ecrit aussi
   for (let i = X.pos; i < fin; i++) if (!X.vu[i]) X.vu[i] = { e: X.joint !== undefined && fin - X.pos > 0 && i >= X.joint && i < X.joint + 4 ? 'flou' : 'saute', d: '' };
@@ -3226,7 +3232,7 @@ function r_stop() { const X = r_; if (!X) return; if (X.on) r_note('arret'); X.o
 const r_bilan = () => {
   const X = r_, z = $('#rbilan'); if (!z) return; const lus = X.vu.map((v, i) => v ? i : -1).filter(i => i >= 0); if (!lus.length) { z.innerHTML = ''; return; }
   const F = Object.keys(X.fautes).map(Number), fl = lus.filter(i => X.vu[i].e === 'flou' && !X.fautes[i]), note = Math.round(100 * (lus.length - F.length) / lus.length); if (!X.partiel) { u_garde(X, lus, F, note); if (lus.length > 2) { (S.rder ||= {})[X.s] = note; garde(); } }
-  if (Math.max(X.pos, X.max || 0) >= X.E.length && X.dep === 0 && !X.partiel) { const h = (S.recite ||= {})[X.s]; if (!h || note >= h.n) S.recite[X.s] = { n: note, le: cle(new Date()) }; garde(); }
+  if (Math.max(X.pos, X.max || 0) >= X.E.length && (X.dep === 0 || X.s === 1 && X.dep <= 4) && !X.partiel) { const h = (S.recite ||= {})[X.s]; if (!h || note >= h.n) S.recite[X.s] = { n: note, le: cle(new Date()) }; garde(); }
   const li = i => { const e = X.E[i], v = X.fautes[i] || X.vu[i]; return `<button class="ligne" data-a="rmot:${i}"><span class="t"><span class="ar" lang="ar" dir="rtl">${esc(e.t)}</span><small>Verset ${e.v + 1}, ${v.e === 'saute' ? 'mot oublié' : v.e === 'faux' ? `entendu : <span lang="ar">${esc(v.d)}</span>` : 'prononciation à vérifier'}</small></span>${ic('son')}</button>`; };
   const ecart = X.avant === undefined || X.partiel ? '' : note > X.avant ? `+${note - X.avant} points depuis ton dernier essai` : note < X.avant ? `${X.avant - note} points de moins que ton dernier essai` : 'Comme ton dernier essai';
   z.innerHTML = `<section class="rnote"><div class="rrond" style="--n:${note}"><strong>${note}<small>%</small></strong></div><div><h2>${X.partiel ? 'Mes fautes, second essai' : 'Mon bilan'}</h2><p>${lus.length - F.length} mots justes sur ${lus.length}</p><p>${F.length ? `${F.length} faute${F.length > 1 ? 's' : ''} à corriger` : 'Aucune faute repérée. Mâ châ\' Allâh.'}</p>${ecart ? `<p class="gris">${ecart}</p>` : ''}</div></section>${F.length ? '<button class="btn large" data-a="rrefaire">Refaire mes fautes</button>' : ''}<button class="btn clair large" data-a="rtout">Tout recommencer</button>${F.length ? `<h2>Mes fautes</h2><div class="liste">${F.slice(0, 40).map(li).join('')}</div>` : ''}${fl.length ? `<h2>À réécouter</h2><p>Ces mots ont été reconnus, mais pas nettement.</p><div class="liste">${fl.slice(0, 20).map(li).join('')}</div>` : ''}${q_liste()}`;
@@ -3236,7 +3242,7 @@ A.rmode = m => { S.reg.rmode = m; garde(); $('#ropt').innerHTML = r_opt(); };
 A.rsig = k => { S.reg[k] = S.reg[k] === false; garde(); $('#ropt').innerHTML = r_opt(); if (S.reg[k]) { if (k === 'rbip') r_bip(); else if (natif) r_secoue(); else navigator.vibrate?.([220, 90, 220]); } };
 A.rtout = () => { r_stop(); rend(); scrollTo(0, 0); };
 A.rrefaire = () => { // seulement les versets ou il y a eu une faute
-  const X = r_, L = new Set(Object.keys(X.fautes).map(i => X.E[i].v)); r_stop(); r_ = { ...X, E: X.E.filter(e => L.has(e.v)), dep: 0, pos: 0, max: 0, etat: [], vu: [], fautes: {}, sig: new Set(), bloc: undefined, sourd: false, dern: [], coupe: 0, on: false, partiel: [...L] };
+  const X = r_, L = new Set(Object.keys(X.fautes).map(i => X.E[i].v)); r_stop(); r_ = { ...X, E: X.E.filter(e => L.has(e.v)), depi: 0, fixe: undefined, reste: [], dern: [], dep: 0, pos: 0, max: 0, etat: [], vu: [], fautes: {}, sig: new Set(), bloc: undefined, sourd: false, dern: [], coupe: 0, on: false, partiel: [...L] };
   $('#rbilan').innerHTML = ''; r_dessine(); $('#retat').textContent = `À réciter : verset${L.size > 1 ? 's' : ''} ${[...L].map(v => v + 1).join(', ')}`; (z_haut?.() || document.scrollingElement).scrollTop = 0;
 };
 V.reciter = async (n, dep) => {
